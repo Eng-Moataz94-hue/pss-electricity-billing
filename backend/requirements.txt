@@ -9,3 +9,5 @@ httpx
 pyjwt
 bcrypt
 pytest
+
+email-validator

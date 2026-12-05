@@ -1,13 +1,20 @@
-﻿from pydantic import BaseModel
+from datetime import datetime
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict
 
 
-class StationCreate(BaseModel):
-    code: str
-    name: str
-    area_id: int
+class StationRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
 
-
-class StationUpdate(BaseModel):
-    code: str | None = None
-    name: str | None = None
-    area_id: int | None = None
+    station_id: UUID
+    station_code: str
+    station_name: str
+    city: str | None
+    complaints_phone: str | None
+    grace_period_days: int | None
+    access_status: str
+    suspended_reason: str | None
+    suspended_at: datetime | None
+    suspended_by_user_id: UUID | None
+    created_at: datetime | None

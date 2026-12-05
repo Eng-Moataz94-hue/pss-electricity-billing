@@ -1,40 +1,19 @@
-﻿# تسليم الجلسة التالية (Handoff)
+# تسليم الجلسة التالية
 
-## البداية
-- التاريخ: 2026-12-04
-- آخر تحديث: 2026-12-05 21:46:22
+## الحالة — 2026-12-05 19:44 UTC
+- الفرع الحالي `arena/f9310125-pss-electricity-billing`، أساسه `39ddbdc`. لا تعمل على `main`. المستودع على Linux؛ لا أسرار أو اتصال حي استُخدمت في هذه الجلسة.
+- المرحلة 4 موجودة واختباراتها الأولية ناجحة لكنها غير جاهزة أمنياً: تحقق JWT المحلي لا يفرض issuer/audience/وجود exp، واستبدال نطاق مستخدم قد يحذف نطاقات خارج نطاق المنفذ؛ توجد أيضاً مشكلة محتملة في عد المستخدمين، وخطر حساب Auth يتيم. راجع `04_OPEN_ISSUES.md` وأصلحها باختبارات قبل توسيع الوحدات.
+- المرحلة 5 جزئية: قراءة `stations` محمية بـ `stations.view` و`user_stations`، ومدير النظام يرى الكل. النموذج بالأعمدة الـ11 الموثقة؛ كتابة المحطات لم تُنفذ، ولا areas وباقي الوحدات. `database/seeds/phase5_stations_permission.sql` اقتراح فقط بلا منح أدوار ولا تطبيق.
+- المخطط الموحد v3.0 غير موجود كملف SQL في المستودع؛ `reference/database.md` وقسم قاعدة البيانات في PDF مرجعان محليان، والقيود/defaults تحتاج تدقيقاً. استخرجنا نص صفحات PDF الـ168 لكن لم نراجع الصور بصرياً وبعض النص مشوه.
+- MQTT والمحاكي هياكل غير مكتملة؛ الواجهات والفوترة والتحصيل غير منفذة. تقارير الاتصال الحي السابقة تاريخية ولا تثبت تحقق هذه الجلسة. RLS وseeds لم يُطبَّقا في هذه الجلسة.
 
-## الحالة الحالية
-- المرحلة 1 مكتملة. المرحلة 4 مكتملة برمجياً ومختبرة محلياً (8/8)؛ لا مستخدمين حقيقيين للتحقق الحي.
-- ✅ تحقق حي جديد: Session pooler يعمل (`SELECT 1=1`، 33 جدولاً). البنية الحية = 33 جدولاً/379 عموداً/93 FK/151 قيداً، RLS على 33 جدولاً بـ0 policies، كل الجداول فارغة.
-- ⚠️ لا يوجد `SUPABASE_JWT_SECRET`؛ `/auth/v1/health` → 200 فقط عند إرسال `apikey`.
-- المرحلة 5 قيد التنفيذ: `stations` ما زال مبدئياً بالأسماء الخاطئة.
-- MQTT Consumer والمحاكي stubs؛ `web-dashboard` و`mobile-app` و`docs` و`scripts` فارغة.
-- لا يوجد commit في هذه الجلسة (حسب الطلب). القاعدة للقراءة فقط.
+## التشغيل والاختبار
+- `python -m venv .venv && .venv/bin/pip install -r backend/requirements.txt`
+- `cd backend && ../.venv/bin/python -m pytest tests -q`: 11 passed، 3 warnings في هذه الجلسة؛ اختبارات المحطات SQLite وdependency overrides. لا يوجد اختبار PostgreSQL حي.
+- لا تضع الأسرار في ملفات أو ردود. عند توفر بيئة حية تبقى للقراءة فقط؛ لا إنشاء مستخدم Auth أو seeds أو DDL أو أي كتابة دون موافقة صريحة.
 
-## أهم الفروق المكتشفة (الكود → القاعدة)
-- `stations`: `(code, name, area_id:int)` خاطئ؛ الصحيح `station_code`, `station_name`, `city`, `complaints_phone`, `grace_period_days`, `access_status`, ... بلا `area_id`.
-- `users.status`: يقبل NULL في القاعدة، لكن النموذج يفرض NOT NULL. `failed_login_attempts`: `smallint` في القاعدة، `Integer` في النموذج.
-- `distribution_boxes`: يوجد `station_id` و`area_name` و`gateway_mac` UNIQUE؛ لا يوجد `box_name`.
-- `user_stations` PK فعلي: `(user_id, station_id, granted_by_user_id)` — مطابق للنموذج.
-
-## الأوامر المطلوبة للتشغيل والاختبار
-- التثبيت: `python -m pip install -r backend/requirements.txt`
-- الفحص: `python -m compileall -q backend/app`
-- الاختبارات: `python -m pytest tests -q` من مجلد `backend/`
-- التشغيل: `uvicorn app.main:app --app-dir backend --reload --port 8000`
-- التحقق الحي: `python test_db.py` من الجذر (قد يحتاج مهلة 45 ثانية)
-- التوثيق: `http://127.0.0.1:8000/docs`، الصحة: `GET /api/v1/health`
-
-## العقبات
-1. القاعدة فارغة: لا يوجد مستخدم اختبار للتحقق بالتوكن؛ **يحتاج تأكيد المستخدم** قبل إنشاء مستخدم أو تطبيق seeds.
-2. RLS مفعّل بلا policies: **يحتاج قرار المستخدم** لتطبيق `database/schema/phase4_rls.sql` (قرار أمان)؛ لا يُطبَّق الآن.
-3. `SUPABASE_JWT_SECRET` غائب؛ التحقق يعتمد على الشبكة (Fail Closed).
-4. `flutter` غير مثبت في البيئة؛ لا يمكن بناء APK/اختبار Flutter فعلياً.
-5. Rate Limiting وIdempotency مؤجلان للمرحلة 11.
-
-## ما الخطوة التالية بالتفصيل
-1. تشغيل الخادم واختبار `/api/v1/health` ومسارات auth/RBAC/المحطات فعلياً (بdependency overrides للاختبار), وتسجيل النتائج في `06_TEST_REPORT.md`.
-2. تصحيح `schemas/station.py` و`repositories/station_repository.py` و`services/station_service.py` و`api/v1/stations.py` و`policies` لتطابق الأعمدة الحية، مع `require_permission` وتقييد النطاق عبر `user_stations` في الخادم.
-3. المرحلة 5 بنفس النمط: areas → distribution_boxes → subscribers/subscriptions → meters → tariffs/tariff_slabs، مع اختبارات نجاح/فشل/صلاحيات.
-4. تحديث `project-docs/` بعد كل خطوة؛ لا commit ولا push إلا بطلب المستخدم.
+## الخطوة التالية
+1. عالج مخاطر JWT وعزل نطاقات المستخدمين أولاً باختبارات وحدوية وتكامل محلية؛ تحقق من semantics لدى Supabase قبل فرض issuer/audience. عالج أخطاء قائمة المستخدمين والحساب اليتيم بأمان.
+2. أكمل إنشاء/تعديل `stations` بعد تثبيت القيود وpolicy، مع اختبارات النجاح والفشل والنطاق، دون كتابة حية. ثم areas، distribution_boxes، subscribers/subscriptions، meters، tariffs/tariff_slabs.
+3. أكمل MQTT والمحاكي ثم الفوترة والتحصيل اليدوي فالواجهات. حدث السجلات بعد كل خطوة. لا ربط بوابة دفع أو أوامر عداد فعلية.
+4. يلزم قرار المستخدم قبل تطبيق أي صلاحيات أو RLS أو seeds أو إنشاء مستخدم حقيقي؛ لا تطلب أسراراً في الدردشة.

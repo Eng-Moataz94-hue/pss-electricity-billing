@@ -1,5 +1,6 @@
-﻿from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session
 
+from app.policies.rbac import AuthContext, scoped_station_ids
 from app.repositories.station_repository import StationRepository
 
 
@@ -7,8 +8,5 @@ class StationService:
     def __init__(self, db: Session):
         self.repo = StationRepository(db)
 
-    def create(self, payload) -> int:
-        return self.repo.create(payload)
-
-    def list(self) -> list:
-        return self.repo.list()
+    def list(self, context: AuthContext, skip: int, limit: int):
+        return self.repo.list(scoped_station_ids(context), skip, limit)

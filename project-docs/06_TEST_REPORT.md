@@ -42,3 +42,10 @@
 
 ## ملاحظات
 - لا توجد أخطاء في Console/Python/SQL حتى الآن.
+
+
+## 2026-12-05 19:44 UTC — هذه الجلسة
+- Linux / Python 3.11. `python -m pytest tests -q` من `backend`: فشل بدايةً بسبب غياب pytest. بعد تثبيت requirements في `.venv` فشل collection بسبب غياب `email-validator` من requirements؛ أُضيف وثُبّت.
+- `../.venv/bin/python -m pytest tests -q` من `backend`: 8 passed، ثم بعد إضافة اختبارات المحطات **11 passed, 3 warnings**. تحذير Starlette/httpx وتحذيران عن قصر مفتاح JWT الافتراضي أثناء الاختبار.
+- اختبارات المحطات تستخدم SQLite في الذاكرة وdependency overrides؛ تغطي العزل والترقيم وصلاحيات المسار وليست اختبار PostgreSQL أو Supabase أو RLS.
+- لم يجر اختبار حي ولا اختبارات إنشاء/تعديل المحطات؛ لم تُثبت اختبارات المرحلة 4 الثمانية سلامة جميع مسارات RBAC/المستخدمين.

@@ -1,8 +1,19 @@
-﻿from fastapi import APIRouter
+from fastapi import APIRouter, Depends, Query
+from sqlalchemy.orm import Session
+
+from app.core.database import get_db
+from app.policies.rbac import AuthContext, require_permission
+from app.schemas.station import StationRead
+from app.services.station_service import StationService
 
 router = APIRouter(prefix="/api/v1/stations", tags=["stations"])
 
 
-@router.get("/")
-def list_stations():
-    return []
+@router.get("/", response_model=list[StationRead])
+def list_stations(
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=50, ge=1, le=100),
+    context: AuthContext = Depends(require_permission("stations.view")),
+    db: Session = Depends(get_db),
+):
+    return StationService(db).list(context, skip, limit)

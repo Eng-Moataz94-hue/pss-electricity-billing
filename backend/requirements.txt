@@ -1,0 +1,11 @@
+﻿fastapi
+uvicorn
+pydantic
+pydantic-settings
+psycopg[binary]
+sqlalchemy
+python-dotenv
+httpx
+pyjwt
+bcrypt
+pytest

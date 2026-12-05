@@ -114,6 +114,8 @@ class UserService:
         user = self._get_visible(user_id, context)
         self.rbac.ensure_not_protected(user, context)
         validated = self._validate_stations(station_ids, context)
-        self.repo.replace_user_stations(user.user_id, validated, context.user.user_id)
+        self.repo.replace_user_stations(
+            user.user_id, validated, context.user.user_id, scoped_station_ids(context)
+        )
         self.repo.save()
         return self._to_out(user)

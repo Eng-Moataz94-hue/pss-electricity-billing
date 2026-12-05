@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta, timezone
 from typing import Any
+from uuid import UUID
 
 import bcrypt
 import httpx
@@ -56,16 +57,22 @@ def decode_local_token(token: str) -> dict[str, Any]:
 
 
 def decode_supabase_token(token: str) -> dict[str, Any]:
-    if not settings.supabase_jwt_secret:
-        raise SecurityError("supabase jwt secret is not configured")
+    if not settings.supabase_jwt_secret or not settings.supabase_url:
+        raise SecurityError("supabase jwt verification is not configured")
     try:
-        return jwt.decode(
+        claims = jwt.decode(
             token,
             settings.supabase_jwt_secret,
             algorithms=["HS256"],
-            options={"verify_aud": False},
+            issuer=settings.supabase_url.rstrip("/") + "/auth/v1",
+            audience="authenticated",
+            options={"require": ["exp", "iat", "sub", "iss", "aud", "role"]},
         )
-    except jwt.PyJWTError as exc:
+        if claims.get("role") != "authenticated":
+            raise SecurityError("invalid token role")
+        UUID(claims["sub"])
+        return claims
+    except (jwt.PyJWTError, ValueError, TypeError, AttributeError) as exc:
         raise SecurityError("invalid supabase token") from exc
 
 
@@ -83,10 +90,12 @@ def fetch_supabase_identity(token: str) -> Identity:
         raise SecurityError("supabase auth is unreachable") from exc
     if response.status_code != 200:
         raise SecurityError("invalid credentials")
-    data = response.json()
-    user_id = data.get("id")
-    if not user_id:
-        raise SecurityError("invalid identity")
+    try:
+        data = response.json()
+        user_id = data["id"]
+        UUID(user_id)
+    except (ValueError, TypeError, KeyError, AttributeError) as exc:
+        raise SecurityError("invalid identity") from exc
     return Identity(
         user_id=str(user_id),
         email=data.get("email"),
@@ -96,16 +105,14 @@ def fetch_supabase_identity(token: str) -> Identity:
 
 
 def resolve_identity(token: str) -> Identity:
-    try:
-        claims = decode_supabase_token(token)
-        user_id = claims.get("sub")
-        if not user_id:
-            raise SecurityError("invalid identity")
-        return Identity(
-            user_id=str(user_id),
-            email=claims.get("email"),
-            phone=claims.get("phone"),
-            claims=claims,
-        )
-    except SecurityError:
+    # A configured signing key is authoritative: never retry a rejected token
+    # through a less restrictive path. Without it, Auth validates remotely.
+    if not settings.supabase_jwt_secret:
         return fetch_supabase_identity(token)
+    claims = decode_supabase_token(token)
+    return Identity(
+        user_id=claims["sub"],
+        email=claims.get("email"),
+        phone=claims.get("phone"),
+        claims=claims,
+    )

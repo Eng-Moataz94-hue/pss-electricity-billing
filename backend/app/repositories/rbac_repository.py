@@ -91,9 +91,15 @@ class RbacRepository:
             self.db.add(UserRole(user_id=user_id, role_id=role_id))
 
     def replace_user_stations(
-        self, user_id: uuid.UUID, station_ids: list[uuid.UUID], granted_by: uuid.UUID
+        self, user_id: uuid.UUID, station_ids: list[uuid.UUID], granted_by: uuid.UUID,
+        allowed_station_ids: list[uuid.UUID] | None = None,
     ) -> None:
-        self.db.query(UserStation).filter(UserStation.user_id == user_id).delete()
+        query = self.db.query(UserStation).filter(UserStation.user_id == user_id)
+        if allowed_station_ids is not None:
+            if not set(station_ids).issubset(allowed_station_ids):
+                raise ValueError("station outside allowed scope")
+            query = query.filter(UserStation.station_id.in_(allowed_station_ids))
+        query.delete(synchronize_session=False)
         for station_id in station_ids:
             self.db.add(
                 UserStation(
@@ -119,11 +125,13 @@ class RbacRepository:
                 or_(User.username.ilike(pattern), User.full_name.ilike(pattern), User.phone.ilike(pattern))
             )
         if station_ids is not None:
-            query = query.join(UserStation, UserStation.user_id == User.user_id).filter(
+            has_station = self.db.query(UserStation.user_id).filter(
+                UserStation.user_id == User.user_id,
                 UserStation.station_id.in_(station_ids),
                 UserStation.can_access.is_(True),
-            )
-        total = query.with_entities(func.count(User.user_id)).scalar_one()
+            ).exists()
+            query = query.filter(has_station)
+        total = query.with_entities(func.count(User.user_id)).scalar()
         items = query.order_by(User.username).offset(skip).limit(limit).all()
         return items, total
 

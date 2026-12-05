@@ -60,3 +60,39 @@ def test_permission_and_auth_required(stations_client):
     assert client.get("/api/v1/stations/").status_code == 401
     app.dependency_overrides[get_auth_context] = lambda: make_context()
     assert client.get("/api/v1/stations/").status_code == 403
+
+
+def test_station_create_superadmin_validation_and_conflict(stations_client):
+    client, _, _ = stations_client
+    payload = {"station_code": "C", "station_name": "Third", "access_status": "active"}
+    app.dependency_overrides[get_auth_context] = lambda: make_context(["stations.create"])
+    assert client.post("/api/v1/stations/", json=payload).status_code == 403
+    app.dependency_overrides[get_auth_context] = lambda: make_context(is_super_admin=True)
+    created = client.post("/api/v1/stations/", json=payload)
+    assert created.status_code == 201
+    assert created.json()["station_code"] == "C"
+    assert client.post("/api/v1/stations/", json=payload).status_code == 409
+    assert client.post("/api/v1/stations/", json={**payload, "area_id": 1}).status_code == 422
+
+
+def test_station_detail_and_update_scope(stations_client):
+    client, first, second = stations_client
+    app.dependency_overrides[get_auth_context] = lambda: make_context(
+        ["stations.view", "stations.update"], station_ids=[first]
+    )
+    assert client.get(f"/api/v1/stations/{first}").status_code == 200
+    assert client.get(f"/api/v1/stations/{second}").status_code == 403
+    assert client.patch(f"/api/v1/stations/{second}", json={"station_name": "x"}).status_code == 403
+    assert client.patch(f"/api/v1/stations/{first}", json={"station_name": None}).status_code == 422
+    assert client.patch(f"/api/v1/stations/{first}", json={"access_status": "suspended"}).status_code == 422
+    result = client.patch(f"/api/v1/stations/{first}", json={"station_name": "Updated"})
+    assert result.status_code == 200 and result.json()["station_name"] == "Updated"
+    app.dependency_overrides[get_auth_context] = lambda: make_context(is_super_admin=True)
+    assert client.get(f"/api/v1/stations/{uuid.uuid4()}").status_code == 404
+
+
+def test_station_write_requires_permission(stations_client):
+    client, first, _ = stations_client
+    app.dependency_overrides[get_auth_context] = lambda: make_context(["stations.view"], station_ids=[first])
+    assert client.patch(f"/api/v1/stations/{first}", json={"station_name": "x"}).status_code == 403
+    assert client.post("/api/v1/stations/", json={"station_code": "D", "station_name": "D", "access_status": "active"}).status_code == 403

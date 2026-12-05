@@ -44,3 +44,9 @@
 
 ## 2026-12-05 19:53 UTC
 - `PUT /api/v1/users/{id}/stations`: غير المدير الأعلى يستبدل إسنادات المحطات الواقعة ضمن نطاقه فقط؛ الإسنادات الخارجية تبقى كما هي. لا تدل الاختبارات المحلية على الجاهزية الإنتاجية لعمليات المستخدمين الأخرى.
+
+
+## 2026-12-05 19:54 UTC — المحطات
+- `GET /api/v1/stations/{station_id}`: `stations.view` مع فحص النطاق.
+- `POST /api/v1/stations/`: `stations.create` ومدير أعلى فقط؛ يتطلب `station_code`, `station_name`, `access_status`، ويدعم city وcomplaints_phone وgrace_period_days؛ 201 أو 409 عند تعارض القيد.
+- `PATCH /api/v1/stations/{station_id}`: `stations.update` والنطاق؛ يغير البيانات الأساسية فقط. لا يقبل تغيير حالة الوصول أو بيانات الإيقاف. رموز الكتابة مقترحة وغير مطبقة.

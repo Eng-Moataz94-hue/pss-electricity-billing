@@ -1,0 +1,203 @@
+// شاشة الفوترة (4-C): إصدار من قراءة بمعاينة وتأكيد، قائمة بفلاتر، تفاصيل، وإلغاء بسبب إلزامي.
+import { Alert, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from "@mui/material";
+import { useEffect, useMemo, useState } from "react";
+import { useAuth } from "../auth";
+import { InvoiceBreakdown, type InvoiceLike } from "../components/InvoiceBreakdown";
+import { Notifier, type Notice } from "../components/Notifier";
+import { api, hasPermission } from "../lib/api";
+import { INVOICE_STATUS, fmtAmount, fmtDateAden, fmtRiyal } from "../lib/day4";
+import { mapServerError } from "../lib/errors";
+import { calcBill, type SlabInput } from "../lib/tariffCalc";
+import { useResourceList } from "../lib/useResourceList";
+import { downloadCsv } from "../lib/csv";
+import { colors } from "../design/tokens";
+
+interface Invoice extends InvoiceLike {
+  invoice_id: string; invoice_number: string; barcode: string; subscription_id: string; period_id: string; reading_id: string;
+  tariff_id: string; due_date: string; status: string | null; void_reason: string | null; issue_date: string | null;
+}
+interface Sub { subscription_id: string; account_number: string; subscriber_id: string; tariff_id: string; phase_type: string | null }
+interface Subscriber { subscriber_id: string; full_name: string; subscriber_code: string }
+interface Period { period_id: string; period_code: string }
+interface Reading { reading_id: string; meter_id: string; period_id: string; consumed_kwh: string; current_reading_kwh: string; previous_reading_kwh: string }
+interface Meter { meter_id: string; meter_serial: string; subscription_id: string | null }
+interface Balance { total_amount: string; paid_amount: string; remaining: string; status: string | null }
+interface Tariff { fixed_fee_1phase: string; fixed_fee_3phase: string; other_fixed_fees: string | null }
+
+export default function InvoicesPage() {
+  const { me } = useAuth();
+  const canIssue = hasPermission(me, "invoices.issue");
+  const canVoid = hasPermission(me, "invoices.void");
+  const [status, setStatus] = useState(""); const [periodF, setPeriodF] = useState(""); const [subscriberF, setSubscriberF] = useState("");
+  const invoices = useResourceList<Invoice>("/api/v1/invoices/?limit=200");
+  const subs = useResourceList<Sub>("/api/v1/subscriptions/?limit=200");
+  const subscribers = useResourceList<Subscriber>("/api/v1/subscribers/?limit=200");
+  const periods = useResourceList<Period>("/api/v1/billing-periods/?limit=200");
+  const readings = useResourceList<Reading>("/api/v1/readings/?limit=200");
+  const meters = useResourceList<Meter>("/api/v1/meters/?limit=200");
+  const [notice, setNotice] = useState<Notice | null>(null);
+
+  const subMap = useMemo(() => Object.fromEntries(subs.rows.map((s) => [s.subscription_id, s])), [subs.rows]);
+  const subscriberName = useMemo(() => Object.fromEntries(subscribers.rows.map((s) => [s.subscriber_id, s.full_name])), [subscribers.rows]);
+  const periodCode = useMemo(() => Object.fromEntries(periods.rows.map((p) => [p.period_id, p.period_code])), [periods.rows]);
+  const filtered = invoices.rows.filter((i) =>
+    (!status || i.status === status) && (!periodF || i.period_id === periodF) &&
+    (!subscriberF || subMap[i.subscription_id]?.subscriber_id === subscriberF));
+
+  // إصدار
+  const [issueOpen, setIssueOpen] = useState(false);
+  const [subId, setSubId] = useState(""); const [perId, setPerId] = useState(""); const [readId, setReadId] = useState("");
+  const [tariffSlabs, setTariffSlabs] = useState<SlabInput[]>([]); const [tariff, setTariff] = useState<Tariff | null>(null);
+  const [issueErr, setIssueErr] = useState(""); const [busy, setBusy] = useState(false);
+  const invoicedReadings = new Set(invoices.rows.filter((i) => i.status !== "void").map((i) => i.reading_id));
+  const subMeters = meters.rows.filter((m) => m.subscription_id === subId).map((m) => m.meter_id);
+  const readingOptions = readings.rows.filter((r) => subMeters.includes(r.meter_id) && (!perId || r.period_id === perId) && !invoicedReadings.has(r.reading_id));
+  const reading = readings.rows.find((r) => r.reading_id === readId);
+  useEffect(() => {
+    const s = subMap[subId];
+    if (!s) { setTariffSlabs([]); setTariff(null); return; }
+    void api<SlabInput[]>(`/api/v1/tariffs/${s.tariff_id}/slabs`).then((x) => setTariffSlabs([...x].sort((a, b) => Number(a.from_kwh) - Number(b.from_kwh)))).catch(() => setTariffSlabs([]));
+    void api<Tariff>(`/api/v1/tariffs/${s.tariff_id}`).then(setTariff).catch(() => setTariff(null));
+  }, [subId, subMap]);
+  const previewCalc = reading && tariff ? (() => {
+    const e = calcBill(tariffSlabs, Number(reading.consumed_kwh));
+    const three = (subMap[subId]?.phase_type ?? "").includes("3");
+    const fixed = Number(three ? tariff.fixed_fee_3phase : tariff.fixed_fee_1phase) + Number(tariff.other_fixed_fees ?? 0);
+    return { ...e, fixed, total: e.energy + fixed };
+  })() : null;
+
+  async function issue() {
+    setBusy(true); setIssueErr("");
+    try {
+      const inv = await api<Invoice>("/api/v1/invoices/issue", { method: "POST", body: JSON.stringify({ subscription_id: subId, period_id: perId, reading_id: readId }) });
+      setIssueOpen(false); invoices.reload(); setDetail(inv);
+      setNotice({ message: `صدرت الفاتورة ${inv.invoice_number}`, severity: "success" });
+      if (previewCalc && Math.abs(previewCalc.total - Number(inv.total_amount)) > 0.001)
+        setNotice({ message: "تنبيه: إجمالي الخادم يختلف عن المعاينة، المعتمد هو الخادم", severity: "info" });
+    } catch (e) {
+      setIssueErr(mapServerError(e, { conflictMessage: "رُفض الإصدار: توجد فاتورة لهذه القراءة، أو القراءة ليست ضمن الفترة المختارة" }).formMessage);
+    } finally { setBusy(false); }
+  }
+
+  // تفاصيل وإلغاء
+  const [detail, setDetail] = useState<Invoice | null>(null);
+  const [balance, setBalance] = useState<Balance | null>(null);
+  const [voidOpen, setVoidOpen] = useState(false); const [reason, setReason] = useState(""); const [voidErr, setVoidErr] = useState("");
+  useEffect(() => {
+    setBalance(null);
+    if (detail) void api<Balance>(`/api/v1/payments/invoice/${detail.invoice_id}/balance`).then(setBalance).catch(() => setBalance(null));
+  }, [detail]);
+  async function doVoid() {
+    if (!detail) return;
+    setBusy(true); setVoidErr("");
+    try {
+      const inv = await api<Invoice>(`/api/v1/invoices/${detail.invoice_id}/void`, { method: "POST", body: JSON.stringify({ void_reason: reason }) });
+      setDetail(inv); setVoidOpen(false); setReason(""); invoices.reload();
+      setNotice({ message: "أُلغيت الفاتورة", severity: "success" });
+    } catch (e) {
+      setVoidErr(mapServerError(e, { conflictMessage: "لا يمكن إلغاء فاتورة مدفوعة كليًا أو جزئيًا أو ملغاة سابقًا" }).formMessage);
+    } finally { setBusy(false); }
+  }
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-4">
+        <Typography variant="h5">الفواتير</Typography>
+        <Button variant="outlined" onClick={() => downloadCsv("invoices.csv", ["رقم الفاتورة","المشترك","الفترة","kWh","الإجمالي","الاستحقاق","الحالة"], filtered.map((r) => [r.invoice_number, subscriberName[subMap[r.subscription_id]?.subscriber_id], periodCode[r.period_id], r.consumed_kwh, r.total_amount, r.due_date, r.status]))}>تصدير CSV</Button>{canIssue && <Button variant="contained" onClick={() => { setSubId(""); setPerId(""); setReadId(""); setIssueErr(""); setIssueOpen(true); }}>إصدار فاتورة</Button>}
+      </div>
+      <div className="flex gap-2 mb-3">
+        <TextField select size="small" label="الحالة" value={status} onChange={(e) => setStatus(e.target.value)} sx={{ minWidth: 160 }}>
+          <MenuItem value="">الكل</MenuItem>{Object.entries(INVOICE_STATUS).map(([k, v]) => <MenuItem key={k} value={k}>{v}</MenuItem>)}
+        </TextField>
+        <TextField select size="small" label="الفترة" value={periodF} onChange={(e) => setPeriodF(e.target.value)} sx={{ minWidth: 160 }}>
+          <MenuItem value="">الكل</MenuItem>{periods.rows.map((p) => <MenuItem key={p.period_id} value={p.period_id}>{p.period_code}</MenuItem>)}
+        </TextField>
+        <TextField select size="small" label="المشترك" value={subscriberF} onChange={(e) => setSubscriberF(e.target.value)} sx={{ minWidth: 200 }}>
+          <MenuItem value="">الكل</MenuItem>{subscribers.rows.map((p) => <MenuItem key={p.subscriber_id} value={p.subscriber_id}>{p.full_name}</MenuItem>)}
+        </TextField>
+      </div>
+      {invoices.error && <Alert severity="error" sx={{ mb: 2 }}>{invoices.error}</Alert>}
+      <TableContainer component={Paper}>
+        <Table size="small">
+          <TableHead><TableRow><TableCell>رقم الفاتورة</TableCell><TableCell>المشترك</TableCell><TableCell>الفترة</TableCell><TableCell>kWh</TableCell><TableCell>الإجمالي</TableCell><TableCell>الاستحقاق</TableCell><TableCell>الحالة</TableCell><TableCell>إجراءات</TableCell></TableRow></TableHead>
+          <TableBody>
+            {filtered.map((i) => (
+              <TableRow key={i.invoice_id}>
+                <TableCell dir="ltr" style={{ textAlign: "right" }}>{i.invoice_number}</TableCell>
+                <TableCell>{subscriberName[subMap[i.subscription_id]?.subscriber_id] ?? "-"}</TableCell>
+                <TableCell dir="ltr" style={{ textAlign: "right" }}>{periodCode[i.period_id] ?? "-"}</TableCell>
+                <TableCell dir="ltr" style={{ textAlign: "right" }}>{fmtAmount(i.consumed_kwh)}</TableCell>
+                <TableCell dir="ltr" style={{ textAlign: "right" }}>{fmtRiyal(i.total_amount)}</TableCell>
+                <TableCell dir="ltr" style={{ textAlign: "right" }}>{fmtDateAden(i.due_date)}</TableCell>
+                <TableCell><Chip size="small" color={i.status === "paid" ? "success" : i.status === "void" ? "default" : i.status === "partially_paid" ? "warning" : "info"} label={INVOICE_STATUS[i.status ?? ""] ?? i.status} /></TableCell>
+                <TableCell><Button size="small" onClick={() => setDetail(i)}>تفاصيل</Button></TableCell>
+              </TableRow>
+            ))}
+            {!invoices.loading && filtered.length === 0 && <TableRow><TableCell colSpan={8}>لا توجد فواتير</TableCell></TableRow>}
+          </TableBody>
+        </Table>
+      </TableContainer>
+
+      <Dialog open={issueOpen} onClose={() => !busy && setIssueOpen(false)} fullWidth maxWidth="sm">
+        <DialogTitle>إصدار فاتورة من قراءة</DialogTitle>
+        <DialogContent>
+          {issueErr && <div role="alert" style={{ color: colors.danger, marginBottom: 8 }}>{issueErr}</div>}
+          <TextField select fullWidth margin="dense" label="الاشتراك" required value={subId} onChange={(e) => { setSubId(e.target.value); setReadId(""); }}>
+            {subs.rows.map((s) => <MenuItem key={s.subscription_id} value={s.subscription_id}>{s.account_number} - {subscriberName[s.subscriber_id] ?? ""}</MenuItem>)}
+          </TextField>
+          <TextField select fullWidth margin="dense" label="الفترة" required value={perId} onChange={(e) => { setPerId(e.target.value); setReadId(""); }}>
+            {periods.rows.map((p) => <MenuItem key={p.period_id} value={p.period_id}>{p.period_code}</MenuItem>)}
+          </TextField>
+          <TextField select fullWidth margin="dense" label="القراءة (غير المفوترة)" required value={readId} onChange={(e) => setReadId(e.target.value)} disabled={!subId || !perId}
+            helperText={subId && perId && readingOptions.length === 0 ? "لا توجد قراءة غير مفوترة لهذا الاشتراك في هذه الفترة" : undefined}>
+            {readingOptions.map((r) => <MenuItem key={r.reading_id} value={r.reading_id}><span dir="ltr">{fmtAmount(r.previous_reading_kwh)} → {fmtAmount(r.current_reading_kwh)} = {fmtAmount(r.consumed_kwh)} kWh</span></MenuItem>)}
+          </TextField>
+          {previewCalc && (
+            <Alert severity="info" sx={{ mt: 1 }}>
+              <div>معاينة (تقديرية، الخادم هو المرجع):</div>
+              {previewCalc.lines.map((l, i) => <div key={i} dir="ltr">{l.kwh} kWh × {l.price} = {fmtAmount(l.amount)}</div>)}
+              <div dir="ltr">رسم ثابت {fmtAmount(previewCalc.fixed)}</div>
+              <b dir="ltr">الإجمالي المتوقع: {fmtRiyal(previewCalc.total)}</b>
+            </Alert>
+          )}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setIssueOpen(false)} disabled={busy}>إلغاء</Button>
+          <Button variant="contained" disabled={busy || !readId} onClick={() => void issue()}>تأكيد الإصدار</Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog open={!!detail} onClose={() => setDetail(null)} fullWidth maxWidth="md">
+        {detail && (<>
+          <DialogTitle>فاتورة <span dir="ltr">{detail.invoice_number}</span> <Chip size="small" label={INVOICE_STATUS[detail.status ?? ""] ?? detail.status} /></DialogTitle>
+          <DialogContent>
+            <Typography>المشترك: {subscriberName[subMap[detail.subscription_id]?.subscriber_id] ?? "-"} | الاشتراك: <span dir="ltr">{subMap[detail.subscription_id]?.account_number}</span> | الفترة: <span dir="ltr">{periodCode[detail.period_id]}</span></Typography>
+            <Typography sx={{ mb: 1 }}>الاستهلاك: <span dir="ltr">{fmtAmount(detail.consumed_kwh)} kWh</span> | الاستحقاق: <span dir="ltr">{fmtDateAden(detail.due_date)}</span> | الباركود: <span dir="ltr">{detail.barcode}</span></Typography>
+            <InvoiceBreakdown inv={detail} />
+            {balance && <Alert severity="info" sx={{ mt: 1 }}><span dir="ltr">المدفوع {fmtRiyal(balance.paid_amount)} | المتبقي {fmtRiyal(balance.remaining)}</span></Alert>}
+            {detail.void_reason && <Alert severity="warning" sx={{ mt: 1 }}>سبب الإلغاء: {detail.void_reason}</Alert>}
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={() => window.open(`/print/invoice/${detail.invoice_id}`, "_blank")}>طباعة</Button>
+            {canVoid && detail.status !== "void" && <Button color="error" onClick={() => { setVoidErr(""); setVoidOpen(true); }}>إلغاء الفاتورة</Button>}
+            <Button onClick={() => setDetail(null)}>إغلاق</Button>
+          </DialogActions>
+        </>)}
+      </Dialog>
+
+      <Dialog open={voidOpen} onClose={() => !busy && setVoidOpen(false)} fullWidth maxWidth="xs">
+        <DialogTitle>إلغاء الفاتورة</DialogTitle>
+        <DialogContent>
+          {voidErr && <div role="alert" style={{ color: colors.danger, marginBottom: 8 }}>{voidErr}</div>}
+          <TextField fullWidth margin="dense" label="سبب الإلغاء (إلزامي)" required value={reason} onChange={(e) => setReason(e.target.value)} />
+          <Typography variant="body2">الإلغاء لا يحذف السجل؛ يبقى ظاهرًا بحالة ملغاة.</Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setVoidOpen(false)} disabled={busy}>رجوع</Button>
+          <Button color="error" variant="contained" disabled={busy || !reason.trim()} onClick={() => void doVoid()}>تأكيد الإلغاء</Button>
+        </DialogActions>
+      </Dialog>
+      <Notifier notice={notice} onClose={() => setNotice(null)} />
+    </div>
+  );
+}

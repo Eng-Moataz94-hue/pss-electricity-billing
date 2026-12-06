@@ -1,0 +1,15 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+body { margin: 0; direction: rtl; }
+
+@media print {
+  .no-print, header.MuiAppBar-root, .MuiDrawer-root, .MuiSnackbar-root { display: none !important; }
+  body { background: #fff; direction: rtl; }
+  .print-sheet { padding: 0 !important; max-width: none !important; font-size: 13px; }
+  .print-sheet [dir="ltr"] { font-variant-numeric: tabular-nums; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border: 1px solid #000 !important; padding: 4px 6px; color: #000 !important; background: none !important; }
+  hr { border: none; border-top: 1px solid #000; }
+  @page { size: A4; margin: 14mm; }
+}

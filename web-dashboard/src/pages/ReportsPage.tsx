@@ -105,7 +105,7 @@ export default function ReportsPage() {
         <Grid item xs={12} md={6}><Card><CardContent><Typography variant="subtitle1">{i18nText("الاستهلاك اليومي (kWh، توقيت عدن)")}</Typography>
           <LineChart data={data.consumption_by_day.map((d) => ({ label: d.day, v: Number(d.kwh) }))} /></CardContent></Card></Grid>
         <Grid item xs={12} md={6}><Card><CardContent><Typography variant="subtitle1">{i18nText("الإيرادات المحصّلة مقابل المستحقة")}</Typography>
-          <Bars items={[{ label: "المستحق", v: Number(r.due), money: fmtAmount(r.due), c: colors.info }, { label: "المحصّل", v: Number(r.collected), money: fmtAmount(r.collected), c: colors.success }, { label: "المتأخر", v: Number(r.outstanding), money: fmtAmount(r.outstanding), c: colors.danger }]} /></CardContent></Card></Grid>
+          <Bars items={[{ label: i18nText("المستحق"), v: Number(r.due), money: fmtAmount(r.due), c: colors.info }, { label: i18nText("المحصّل"), v: Number(r.collected), money: fmtAmount(r.collected), c: colors.success }, { label: i18nText("المتأخر"), v: Number(r.outstanding), money: fmtAmount(r.outstanding), c: colors.danger }]} /></CardContent></Card></Grid>
         <Grid item xs={12} md={6}><Card><CardContent><Typography variant="subtitle1">{i18nText("الشكاوى حسب الحالة")}</Typography><Pie data={data.complaints_by_status} /></CardContent></Card></Grid>
         <Grid item xs={12} md={6}><Card><CardContent><Typography variant="subtitle1">{i18nText("الأعطال حسب الحالة")}</Typography><Pie data={data.issues_by_status} /></CardContent></Card></Grid>
       </Grid>

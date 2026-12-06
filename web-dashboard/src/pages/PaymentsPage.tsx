@@ -49,9 +49,9 @@ export default function PaymentsPage() {
       const p = await api<Payment>("/api/v1/payments/cash", { method: "POST", body: JSON.stringify(body) });
       const after = await api<Balance>(`/api/v1/payments/invoice/${invId}/balance`).catch(() => null);
       setResult({ p, after }); payments.reload(); invoices.reload();
-      setNotice({ message: `سُجّل السند ${p.receipt_number}`, severity: "success" });
+      setNotice({ message: i18nText("سُجّل السند") + " " + p.receipt_number, severity: "success" });
     } catch (e) {
-      setErr(mapServerError(e, { conflictMessage: "لا يمكن الدفع: الفاتورة ملغاة أو مسدّدة بالكامل" }).formMessage);
+      setErr(i18nText(mapServerError(e, { conflictMessage: "لا يمكن الدفع: الفاتورة ملغاة أو مسدّدة بالكامل" }).formMessage));
     } finally { setBusy(false); }
   }
 
@@ -100,9 +100,9 @@ export default function PaymentsPage() {
             <TextField select fullWidth margin="dense" label={i18nText("الفاتورة (غير المسددة)")} required value={invId} onChange={(e) => setInvId(e.target.value)}>
               {payable.map((i) => <MenuItem key={i.invoice_id} value={i.invoice_id}>{i.invoice_number} - {fmtRiyal(i.total_amount)} ({i18nText(INVOICE_STATUS[i.status ?? ""] ?? i.status ?? "-")})</MenuItem>)}
             </TextField>
-            {balance && <Alert severity="info" sx={{ my: 1 }}><span dir="ltr">الإجمالي {fmtRiyal(balance.total_amount)} | المدفوع {fmtRiyal(balance.paid_amount)} | <b>المتبقي {fmtRiyal(balance.remaining)}</b></span></Alert>}
+            {balance && <Alert severity="info" sx={{ my: 1 }}><span dir="ltr">{i18nText("الإجمالي")} {fmtRiyal(balance.total_amount)} | {i18nText("المدفوع")} {fmtRiyal(balance.paid_amount)} | <b>{i18nText("المتبقي")} {fmtRiyal(balance.remaining)}</b></span></Alert>}
             <TextField fullWidth margin="dense" label={i18nText("المبلغ (ريال)")} required value={amount} onChange={(e) => setAmount(e.target.value)} inputProps={{ inputMode: "decimal", dir: "ltr", style: { textAlign: "left" } }} />
-            <TextField fullWidth margin="dense" label={i18nText("طريقة الدفع")} value="نقدي" disabled />
+            <TextField fullWidth margin="dense" label={i18nText("طريقة الدفع")} value={i18nText("نقدي")} disabled />
             <TextField fullWidth margin="dense" label={i18nText("اسم الدافع / ملاحظة")} value={sender} onChange={(e) => setSender(e.target.value)} />
             {balance && amount && /^\d+(\.\d+)?$/.test(amount) && Number(amount) > Number(balance.remaining) &&
               <Alert severity="warning" sx={{ mt: 1 }}>{i18nText("المبلغ أكبر من المتبقي؛ الزيادة تُسجَّل رصيدًا زائدًا (overpayment_credit).")}</Alert>}
@@ -118,7 +118,7 @@ export default function PaymentsPage() {
           )}
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setOpen(false)} disabled={busy}>{result ? "إغلاق" : "إلغاء"}</Button>
+          <Button onClick={() => setOpen(false)} disabled={busy}>{i18nText(result ? "إغلاق" : "إلغاء")}</Button>
           {result && <Button onClick={() => window.open(`/print/receipt/${result.p.payment_id}`, "_blank")}>{i18nText("طباعة السند")}</Button>}
           {!result && <Button variant="contained" disabled={busy || !invId || !amount} onClick={() => void save()}>{i18nText("تسجيل")}</Button>}
         </DialogActions>

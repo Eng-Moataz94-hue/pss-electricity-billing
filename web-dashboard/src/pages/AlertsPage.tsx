@@ -39,8 +39,8 @@ export default function AlertsPage() {
     setBusy(true); setErr("");
     try {
       await api(`/api/v1/alerts/${target.alert_id}/resolve`, { method: "POST", body: JSON.stringify({ resolution_note: note || null }) });
-      setTarget(null); setNote(""); alerts.reload(); setNotice({ message: "حُلّ الإنذار", severity: "success" });
-    } catch (e) { setErr(mapServerError(e, { conflictMessage: "الإنذار محلول سابقًا" }).formMessage); } finally { setBusy(false); }
+      setTarget(null); setNote(""); alerts.reload(); setNotice({ message: i18nText("حُلّ الإنذار"), severity: "success" });
+    } catch (e) { setErr(i18nText(mapServerError(e, { conflictMessage: "الإنذار محلول سابقًا" }).formMessage)); } finally { setBusy(false); }
   }
 
   return (
@@ -76,7 +76,7 @@ export default function AlertsPage() {
                 {canManage && <TableCell>{!a.is_resolved && <Button size="small" onClick={() => { setTarget(a); setNote(""); setErr(""); }}>{i18nText("تم الحل")}</Button>}</TableCell>}
               </TableRow>
             ))}
-            {!alerts.loading && rows.length === 0 && <TableRow><TableCell colSpan={canManage ? 7 : 6}>لا توجد إنذارات {filter === "open" ? "مفتوحة" : ""}. تظهر هنا تلقائيًا عند تراجع قراءة أو صمت عداد.</TableCell></TableRow>}
+            {!alerts.loading && rows.length === 0 && <TableRow><TableCell colSpan={canManage ? 7 : 6}>{i18nText("لا توجد إنذارات")} {filter === "open" ? i18nText("مفتوحة") : ""}. {i18nText("تظهر هنا تلقائيًا عند تراجع قراءة أو صمت عداد.")}</TableCell></TableRow>}
           </TableBody>
         </Table>
       </TableContainer>

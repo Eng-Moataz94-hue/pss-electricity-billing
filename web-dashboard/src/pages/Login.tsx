@@ -37,7 +37,7 @@ export default function Login() {
           <h1 className="login-visual-heading">{i18nText("رؤية أوضح.")}<br />{i18nText("تشغيل أكثر كفاءة.")}</h1>
           <p className="login-visual-text">{i18nText("من استقبال قراءة العداد إلى احتساب الاستهلاك ومتابعة الفاتورة والتحصيل، اجمع تفاصيل الشبكة في مساحة تشغيل واحدة.")}</p>
           <div className="login-feature-list">
-            {["مراقبة العدادات", "قراءات MQTT", "الفوترة بالشرائح", "التحصيل والإيصالات", "التنبيهات الذكية"].map((item) => <span className="login-feature" key={item}><i className="login-feature-dot" />{item}</span>)}
+            {["مراقبة العدادات", "قراءات MQTT", "الفوترة بالشرائح", "التحصيل والإيصالات", "التنبيهات الذكية"].map((item) => <span className="login-feature" key={item}><i className="login-feature-dot" />{i18nText(item)}</span>)}
           </div>
           <div style={{ marginTop: 38, maxWidth: 490 }}>
             <svg viewBox="0 0 510 120" width="100%" role="img" aria-label={i18nText("تصوير تجريدي لتدفق الطاقة والبيانات")}>
@@ -63,7 +63,7 @@ export default function Login() {
           <TextField label={i18nText("كلمة المرور")} type="password" fullWidth margin="normal" value={password}
             onChange={(event) => setPassword(event.target.value)} required autoComplete="current-password" />
           <button className="login-submit" type="submit" disabled={busy || !email.trim() || !password}>
-            {busy ? "جارٍ التحقق من الحساب..." : "الدخول إلى مساحة العمل"}
+            {i18nText(busy ? "جارٍ التحقق من الحساب..." : "الدخول إلى مساحة العمل")}
           </button>
           <div className="login-help">{i18nText("الدخول مخصص للمستخدمين المصرح لهم من إدارة النظام.")}</div>
         </form>

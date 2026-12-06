@@ -60,9 +60,9 @@ export default function ReadingsPage() {
       if (iso) body.recorded_at = iso;
       const r = await api<Reading>("/api/v1/readings/manual", { method: "POST", body: JSON.stringify(body) });
       setResult(r); readings.reload();
-      setNotice({ message: "حُفظت القراءة", severity: "success" });
+      setNotice({ message: i18nText("حُفظت القراءة"), severity: "success" });
     } catch (e) {
-      setErr(mapServerError(e, { conflictMessage: "رُفضت القراءة: لا فترة مفتوحة تغطي هذا التاريخ، أو التاريخ في المستقبل" }).formMessage);
+      setErr(i18nText(mapServerError(e, { conflictMessage: "رُفضت القراءة: لا فترة مفتوحة تغطي هذا التاريخ، أو التاريخ في المستقبل" }).formMessage));
     } finally { setBusy(false); }
   }
 
@@ -135,13 +135,13 @@ export default function ReadingsPage() {
                 {i18nText(result.is_exceptional ? "حُفظت كقراءة استثنائية (الاستهلاك صفر)" : "حُفظت القراءة")}
               </Alert>
               <Typography dir="ltr">{i18nText("الاستهلاك المحسوب (الخادم):")} <b>{fmtAmount(result.consumed_kwh)}</b> kWh</Typography>
-              <Typography dir="ltr">السابقة {fmtAmount(result.previous_reading_kwh)} → الحالية {fmtAmount(result.current_reading_kwh)} × CT {fmtAmount(result.ct_ratio_applied)}</Typography>
+              <Typography dir="ltr">{i18nText("السابقة")} {fmtAmount(result.previous_reading_kwh)} → {i18nText("الحالية")} {fmtAmount(result.current_reading_kwh)} × CT {fmtAmount(result.ct_ratio_applied)}</Typography>
               {result.is_exceptional && <Typography>السبب: {i18nText(result.exception_reason ?? "")}</Typography>}
             </div>
           )}
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setOpen(false)} disabled={busy}>{result ? "إغلاق" : "إلغاء"}</Button>
+          <Button onClick={() => setOpen(false)} disabled={busy}>{i18nText(result ? "إغلاق" : "إلغاء")}</Button>
           {!result && <Button variant="contained" onClick={() => void save()} disabled={busy || !meter || current === ""}>{i18nText("حفظ")}</Button>}
         </DialogActions>
       </Dialog>

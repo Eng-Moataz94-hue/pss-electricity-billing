@@ -139,7 +139,7 @@ function NetworkHealth({ meters, now }: { meters: Meter[]; now: number }) {
       </div>
       <div className="health-summary">
         <div className="health-ring">
-          <svg viewBox="0 0 100 100" aria-label={"نسبة الاتصال " + percent + "%"}>
+          <svg viewBox="0 0 100 100" aria-label={i18nText("نسبة الاتصال") + " " + percent + "%"}>
             <circle cx="50" cy="50" r="42" fill="none" stroke="#EAF0EC" strokeWidth="9" />
             <circle cx="50" cy="50" r="42" fill="none" stroke="#168D68" strokeWidth="9" strokeLinecap="round"
               strokeDasharray={circumference} strokeDashoffset={circumference * (1 - percent / 100)} />
@@ -156,13 +156,13 @@ function NetworkHealth({ meters, now }: { meters: Meter[]; now: number }) {
         {rows.map((meter) => {
           const connected = isMeterConnected(meter.last_seen_at, now);
           return <div className="meter-mini-row" key={meter.meter_id}>
-            <div><div className="meter-mini-name">{meter.meter_serial}</div><div className="meter-mini-time">{meter.last_seen_at ? "آخر ظهور: " + fmtDateTimeAden(meter.last_seen_at) : "لم يرسل قراءة بعد"}</div></div>
-            <span className={"online-state" + (connected ? "" : " offline")}><i className="status-dot" />{connected ? "متصل" : "منقطع"}</span>
+            <div><div className="meter-mini-name">{meter.meter_serial}</div><div className="meter-mini-time">{meter.last_seen_at ? i18nText("آخر ظهور:") + " " + fmtDateTimeAden(meter.last_seen_at) : i18nText("لم يرسل قراءة بعد")}</div></div>
+            <span className={"online-state" + (connected ? "" : " offline")}><i className="status-dot" />{i18nText(connected ? "متصل" : "منقطع")}</span>
           </div>;
         })}
         {!rows.length && <div className="empty-state" style={{ minHeight: 78 }}>{i18nText("لا توجد عدادات مسجلة بعد")}</div>}
       </div>
-      <div className="panel-subtitle" style={{ marginTop: 10 }}>يُعد العداد متصلًا عند ظهور قراءة خلال {CONNECTED_AFTER_SECONDS / 60} دقائق.</div>
+      <div className="panel-subtitle" style={{ marginTop: 10 }}>{i18nText("يُعد العداد متصلًا عند ظهور قراءة خلال")} {CONNECTED_AFTER_SECONDS / 60} {i18nText("دقائق.")}</div>
     </section>
   );
 }
@@ -206,7 +206,7 @@ function AlertsPanel({ alerts, serial }: { alerts: AlertRow[]; serial: Record<st
           <div className={"alert-mini-mark" + (alert.severity === "medium" ? " medium" : "")}><Icon name="alert" size={15} /></div>
           <div style={{ minWidth: 0, flex: 1 }}>
             <div className="alert-mini-title">{i18nText(ALERT_LABELS[alert.alert_type] ?? alert.alert_type)}</div>
-            <div className="alert-mini-copy">{serial[alert.meter_id] ?? "عداد غير محدد"} · {alert.message}</div>
+            <div className="alert-mini-copy">{serial[alert.meter_id] ?? i18nText("عداد غير محدد")} · {alert.message}</div>
           </div>
           <span className={"severity-pill" + (alert.severity === "medium" ? " medium" : "")}>{i18nText(alert.severity === "high" ? "عالي" : alert.severity === "medium" ? "متوسط" : "منخفض")}</span>
         </div>)}
@@ -299,10 +299,10 @@ export default function Dashboard() {
       <div className="dashboard-welcome">
         <div>
           <div className="dashboard-eyebrow"><span className="status-dot" style={{ background: "#16845B", boxShadow: "0 0 0 4px rgba(22,132,91,.10)" }} /> {i18nText("مركز مراقبة وإدارة شبكة الكهرباء")}</div>
-          <h1 className="dashboard-title">صباح التشغيل، {me?.full_name?.split(" ")[0] ?? "مرحبًا"}</h1>
+          <h1 className="dashboard-title">{i18nText("صباح التشغيل،")} {me?.full_name?.split(" ")[0] ?? i18nText("مرحبًا")}</h1>
           <div className="dashboard-description">{i18nText("صورة تشغيلية موحدة للعدادات والقراءات والفوترة والتنبيهات في محطة إب.")}</div>
         </div>
-        <div className="dashboard-date"><Icon name="clock" size={15} />تحديث تلقائي كل {POLL_MS / 1000} ثانية</div>
+        <div className="dashboard-date"><Icon name="clock" size={15} />{i18nText("تحديث تلقائي كل")} {POLL_MS / 1000} {i18nText("ثانية")}</div>
       </div>
 
       <section className="dashboard-hero">
@@ -318,7 +318,7 @@ export default function Dashboard() {
         <div className="hero-side">
           <div className="hero-side-label">{i18nText("العدادات المتصلة حاليًا")}</div>
           <div className="hero-side-value">{online} <span style={{ color: "#A7C3B4", fontSize: 12, fontWeight: 550 }}>/ {regularMeters.length}</span></div>
-          <div className="hero-side-note">يتم التحديث تلقائيًا كل {POLL_MS / 1000} ثانية</div>
+          <div className="hero-side-note">{i18nText("يتم التحديث تلقائيًا كل")} {POLL_MS / 1000} {i18nText("ثانية")}</div>
           <div className="hero-side-divider" />
           <div style={{ display: "flex", justifyContent: "space-between", color: "#BED0C7", fontSize: 10 }}>
             <span>{i18nText("التنبيهات المفتوحة")}</span><strong style={{ color: openAlerts.length ? "#FFD28B" : "#B9EF75", fontSize: 15 }}>{openAlerts.length}</strong>
@@ -372,8 +372,8 @@ export default function Dashboard() {
         </div>
       </section>
       <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8, color: "#97A49D", fontSize: 10 }}>
-        <span>آخر تحديث تلقائي: {readings.updatedAt ? fmtDateTimeAden(new Date(readings.updatedAt).toISOString()) : "جارٍ التحديث"}</span>
-        <span>عدادات: {meters.rows.length} · قراءات محملة: {readings.rows.length} · فواتير: {invoiceCount} · متأخرة: {invoiceOutstanding}</span>
+        <span>{i18nText("آخر تحديث تلقائي:")} {readings.updatedAt ? fmtDateTimeAden(new Date(readings.updatedAt).toISOString()) : i18nText("جارٍ التحديث")}</span>
+        <span>{i18nText("عدادات:")} {meters.rows.length} · {i18nText("قراءات محملة:")} {readings.rows.length} · {i18nText("فواتير:")} {invoiceCount} · {i18nText("متأخرة:")} {invoiceOutstanding}</span>
       </div>
     </div>
   );

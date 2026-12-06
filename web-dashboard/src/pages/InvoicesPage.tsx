@@ -77,11 +77,11 @@ export default function InvoicesPage() {
     try {
       const inv = await api<Invoice>("/api/v1/invoices/issue", { method: "POST", body: JSON.stringify({ subscription_id: subId, period_id: perId, reading_id: readId }) });
       setIssueOpen(false); invoices.reload(); setDetail(inv);
-      setNotice({ message: `صدرت الفاتورة ${inv.invoice_number}`, severity: "success" });
+      setNotice({ message: i18nText("صدرت الفاتورة") + " " + inv.invoice_number, severity: "success" });
       if (previewCalc && Math.abs(previewCalc.total - Number(inv.total_amount)) > 0.001)
-        setNotice({ message: "تنبيه: إجمالي الخادم يختلف عن المعاينة، المعتمد هو الخادم", severity: "info" });
+        setNotice({ message: i18nText("تنبيه: إجمالي الخادم يختلف عن المعاينة، المعتمد هو الخادم"), severity: "info" });
     } catch (e) {
-      setIssueErr(mapServerError(e, { conflictMessage: "رُفض الإصدار: توجد فاتورة لهذه القراءة، أو القراءة ليست ضمن الفترة المختارة" }).formMessage);
+      setIssueErr(i18nText(mapServerError(e, { conflictMessage: "رُفض الإصدار: توجد فاتورة لهذه القراءة، أو القراءة ليست ضمن الفترة المختارة" }).formMessage));
     } finally { setBusy(false); }
   }
 
@@ -99,9 +99,9 @@ export default function InvoicesPage() {
     try {
       const inv = await api<Invoice>(`/api/v1/invoices/${detail.invoice_id}/void`, { method: "POST", body: JSON.stringify({ void_reason: reason }) });
       setDetail(inv); setVoidOpen(false); setReason(""); invoices.reload();
-      setNotice({ message: "أُلغيت الفاتورة", severity: "success" });
+      setNotice({ message: i18nText("أُلغيت الفاتورة"), severity: "success" });
     } catch (e) {
-      setVoidErr(mapServerError(e, { conflictMessage: "لا يمكن إلغاء فاتورة مدفوعة كليًا أو جزئيًا أو ملغاة سابقًا" }).formMessage);
+      setVoidErr(i18nText(mapServerError(e, { conflictMessage: "لا يمكن إلغاء فاتورة مدفوعة كليًا أو جزئيًا أو ملغاة سابقًا" }).formMessage));
     } finally { setBusy(false); }
   }
 
@@ -164,15 +164,15 @@ export default function InvoicesPage() {
             {periods.rows.map((p) => <MenuItem key={p.period_id} value={p.period_id}>{p.period_code}</MenuItem>)}
           </TextField>
           <TextField select fullWidth margin="dense" label={i18nText("القراءة (غير المفوترة)")} required value={readId} onChange={(e) => setReadId(e.target.value)} disabled={!subId || !perId}
-            helperText={subId && perId && readingOptions.length === 0 ? "لا توجد قراءة غير مفوترة لهذا الاشتراك في هذه الفترة" : undefined}>
+            helperText={subId && perId && readingOptions.length === 0 ? i18nText("لا توجد قراءة غير مفوترة لهذا الاشتراك في هذه الفترة") : undefined}>
             {readingOptions.map((r) => <MenuItem key={r.reading_id} value={r.reading_id}><span dir="ltr">{fmtAmount(r.previous_reading_kwh)} → {fmtAmount(r.current_reading_kwh)} = {fmtAmount(r.consumed_kwh)} kWh</span></MenuItem>)}
           </TextField>
           {previewCalc && (
             <Alert severity="info" sx={{ mt: 1 }}>
               <div>{i18nText("معاينة (تقديرية، الخادم هو المرجع):")}</div>
               {previewCalc.lines.map((l, i) => <div key={i} dir="ltr">{l.kwh} kWh × {l.price} = {fmtAmount(l.amount)}</div>)}
-              <div dir="ltr">رسم ثابت {fmtAmount(previewCalc.fixed)}</div>
-              <b dir="ltr">الإجمالي المتوقع: {fmtRiyal(previewCalc.total)}</b>
+              <div dir="ltr">{i18nText("رسم ثابت")} {fmtAmount(previewCalc.fixed)}</div>
+              <b dir="ltr">{i18nText("الإجمالي المتوقع:")} {fmtRiyal(previewCalc.total)}</b>
             </Alert>
           )}
         </DialogContent>
@@ -189,8 +189,8 @@ export default function InvoicesPage() {
             <Typography>المشترك: {subscriberName[subMap[detail.subscription_id]?.subscriber_id] ?? "-"} | الاشتراك: <span dir="ltr">{subMap[detail.subscription_id]?.account_number}</span> {i18nText("| الفترة:")} <span dir="ltr">{periodCode[detail.period_id]}</span></Typography>
             <Typography sx={{ mb: 1 }}>{i18nText("الاستهلاك:")} <span dir="ltr">{fmtAmount(detail.consumed_kwh)} kWh</span> {i18nText("| الاستحقاق:")} <span dir="ltr">{fmtDateAden(detail.due_date)}</span> {i18nText("| الباركود:")} <span dir="ltr">{detail.barcode}</span></Typography>
             <InvoiceBreakdown inv={detail} />
-            {balance && <Alert severity="info" sx={{ mt: 1 }}><span dir="ltr">المدفوع {fmtRiyal(balance.paid_amount)} | المتبقي {fmtRiyal(balance.remaining)}</span></Alert>}
-            {detail.void_reason && <Alert severity="warning" sx={{ mt: 1 }}>سبب الإلغاء: {detail.void_reason}</Alert>}
+            {balance && <Alert severity="info" sx={{ mt: 1 }}><span dir="ltr">{i18nText("المدفوع")} {fmtRiyal(balance.paid_amount)} | {i18nText("المتبقي")} {fmtRiyal(balance.remaining)}</span></Alert>}
+            {detail.void_reason && <Alert severity="warning" sx={{ mt: 1 }}>{i18nText("سبب الإلغاء:")} {i18nText(detail.void_reason)}</Alert>}
           </DialogContent>
           <DialogActions>
             <Button onClick={() => window.open(`/print/invoice/${detail.invoice_id}`, "_blank")}>{i18nText("طباعة")}</Button>

@@ -92,16 +92,16 @@ export default function MetersPage() {
         }
         if (body.is_feeder_meter === true) delete body.subscription_id;
         await api("/api/v1/meters/", { method: "POST", body: JSON.stringify(body) });
-        setNotice({ message: "أُنشئ العداد", severity: "success" });
+        setNotice({ message: i18nText("أُنشئ العداد"), severity: "success" });
       } else if (dialog.mode === "edit" && dialog.row) {
         const body: Record<string, unknown> = {};
         for (const f of editFields) { const v = values[f.name]; if (v !== undefined && v !== "") body[f.name] = v; }
         await api(`/api/v1/meters/${dialog.row.meter_id}`, { method: "PATCH", body: JSON.stringify(body) });
-        setNotice({ message: "حُدّث العداد", severity: "success" });
+        setNotice({ message: i18nText("حُدّث العداد"), severity: "success" });
       } else if (dialog.mode === "link" && dialog.row) {
         const v = values.subscription_id as string | undefined;
         await api(`/api/v1/meters/${dialog.row.meter_id}`, { method: "PATCH", body: JSON.stringify({ subscription_id: v || null }) });
-        setNotice({ message: v ? "رُبط العداد بالاشتراك" : "فُكّ ربط العداد", severity: "success" });
+        setNotice({ message: i18nText(v ? "رُبط العداد بالاشتراك" : "فُكّ ربط العداد"), severity: "success" });
       }
       setDialog(null); reload();
     } catch (e) {
@@ -143,17 +143,17 @@ export default function MetersPage() {
                   <TableCell dir="ltr" style={{ textAlign: "right" }}>{m.iot_device_name ?? "-"}</TableCell>
                   <TableCell>{m.meter_model}</TableCell>
                   <TableCell dir="ltr" style={{ textAlign: "right" }}>{m.ct_ratio}</TableCell>
-                  <TableCell>{m.relay_status === "on" ? "موصول" : m.relay_status === "off" ? "مفصول" : "-"}</TableCell>
+                  <TableCell>{m.relay_status === "on" ? i18nText("موصول") : m.relay_status === "off" ? i18nText("مفصول") : "-"}</TableCell>
                   <TableCell dir="ltr" style={{ textAlign: "right" }}>{fmtAden(m.last_seen_at)}</TableCell>
                   <TableCell>{m.rssi ?? "-"}</TableCell>
-                  <TableCell><Chip size="small" label={online ? "متصل" : "غير متصل"} color={online ? "success" : "default"} title={`الحد: ${CONNECTED_AFTER_SECONDS} ثانية`} /></TableCell>
+                  <TableCell><Chip size="small" label={i18nText(online ? "متصل" : "غير متصل")} color={online ? "success" : "default"} title={i18nText("الحد:") + " " + CONNECTED_AFTER_SECONDS + " " + i18nText("ثانية")} /></TableCell>
                   {canManage && (
                     <TableCell>
                       <Button size="small" onClick={() => { setStationSel(m.station_id); setDialog({ mode: "edit", row: m }); }}>{i18nText("تعديل")}</Button>
                       {!m.is_feeder_meter && (
                         <Button size="small" color={m.subscription_id ? "warning" : "primary"}
                           onClick={() => { setStationSel(m.station_id); setDialog({ mode: "link", row: m }); }}>
-                          {m.subscription_id ? "فك الربط" : "ربط باشتراك"}
+                          {i18nText(m.subscription_id ? "فك الربط" : "ربط باشتراك")}
                         </Button>
                       )}
                     </TableCell>

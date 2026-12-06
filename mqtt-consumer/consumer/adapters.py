@@ -28,23 +28,17 @@ def _decimal(value, field_name: str) -> Decimal | None:
     if value is None:
         return None
     try:
-        parsed = Decimal(str(value))
-    except (InvalidOperation, ValueError, TypeError) as exc:
+        return Decimal(str(value))
+    except (InvalidOperation, ValueError) as exc:
         raise ParseError(f"field {field_name} is not numeric") from exc
-    if not parsed.is_finite():
-        raise ParseError(f"field {field_name} must be finite")
-    return parsed
 
 
 def _timestamp(value) -> datetime | None:
     if value is None:
         return None
-    if isinstance(value, (int, float)) and not isinstance(value, bool):
-        # epoch seconds; malformed/extreme values must be rejected as payload errors.
-        try:
-            return datetime.fromtimestamp(value, tz=timezone.utc)
-        except (OverflowError, OSError, ValueError) as exc:
-            raise ParseError("field recorded_at is outside the supported timestamp range") from exc
+    if isinstance(value, (int, float)):
+        # epoch seconds
+        return datetime.fromtimestamp(value, tz=timezone.utc)
     if isinstance(value, str):
         text = value.strip()
         if text.endswith("Z"):

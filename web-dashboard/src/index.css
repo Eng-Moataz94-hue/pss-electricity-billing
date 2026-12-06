@@ -305,3 +305,30 @@ a { color: inherit; }
   .login-card { padding: 27px 21px; }
   .MuiTable-root { min-width: 720px; }
 }
+
+/* Shared heading and page-level polish for existing feature screens. */
+.app-content .flex.items-center.justify-between.mb-4 {
+  padding-bottom: 15px;
+  border-bottom: 1px solid #E4ECE7;
+  margin-bottom: 21px;
+}
+.app-content h5.MuiTypography-root,
+.app-content h6.MuiTypography-root {
+  color: #17352A;
+  font-weight: 800;
+  letter-spacing: -.025em;
+}
+.app-content .MuiButton-root { min-height: 39px; }
+.app-content .MuiTableContainer-root { background: #FFFFFF; }
+.app-content .MuiTableBody-root .MuiTableRow-root { transition: background-color .14s ease; }
+.app-content .MuiTableBody-root .MuiTableRow-root:hover { background: #F7FAF8; }
+.app-content .MuiDialogContent-root .MuiTextField-root { margin-top: 10px; margin-bottom: 8px; }
+.app-content .MuiTabs-root { border-bottom: 1px solid #E4ECE7; }
+.app-content .MuiTab-root { min-height: 46px; }
+.MuiMenuItem-root { font-size: 13px; }
+.MuiPopover-paper { max-width: calc(100vw - 24px); }
+@media (max-width: 640px) {
+  .app-topbar .dashboard-date { display: none; }
+  .app-content .flex.items-center.justify-between.mb-4 { align-items: flex-start; flex-direction: column; }
+  .app-content .flex.items-center.justify-between.mb-4 > * { max-width: 100%; }
+}

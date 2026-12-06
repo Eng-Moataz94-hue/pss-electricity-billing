@@ -215,11 +215,11 @@ function AlertsPanel({ alerts, serial }: { alerts: AlertRow[]; serial: Record<st
 }
 
 function InvoiceStatusPanel({ summary }: { summary: Summary }) {
-  const entries = ["issued", "partially_paid", "paid", "overdue"].map((key) => ({
+  const entries = ["issued", "partially_paid", "paid", "overdue", "void"].map((key) => ({
     key, label: INVOICE_LABELS[key], count: summary.invoices_by_status[key]?.count ?? 0,
   }));
   const total = entries.reduce((sum, item) => sum + item.count, 0);
-  const tones: Record<string, string> = { issued: "#4C82A6", partially_paid: "#D49A3D", paid: "#16845B", overdue: "#C84B4B" };
+  const tones: Record<string, string> = { issued: "#4C82A6", partially_paid: "#D49A3D", paid: "#16845B", overdue: "#C84B4B", void: "#A0ADA6" };
   return (
     <section className="panel">
       <div className="panel-header">
@@ -287,7 +287,6 @@ export default function Dashboard() {
   const chartTotal = trend.reduce((sum, item) => sum + item.value, 0);
   const invoiceCount = data ? Object.values(data.invoices_by_status).reduce((sum, item) => sum + item.count, 0) : 0;
   const invoiceOutstanding = data?.invoices_by_status.overdue?.count ?? 0;
-  const dateNow = new Intl.DateTimeFormat("ar-YE", { timeZone: "Asia/Aden", weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date());
   const canRead = hasPermission(me, "readings.view");
   const canInvoice = hasPermission(me, "invoices.view");
   const canPay = hasPermission(me, "payments.view");
@@ -302,7 +301,7 @@ export default function Dashboard() {
           <h1 className="dashboard-title">صباح التشغيل، {me?.full_name?.split(" ")[0] ?? "مرحبًا"}</h1>
           <div className="dashboard-description">صورة تشغيلية موحدة للعدادات والقراءات والفوترة والتنبيهات في محطة إب.</div>
         </div>
-        <div className="dashboard-date"><Icon name="clock" size={15} />{dateNow}</div>
+        <div className="dashboard-date"><Icon name="clock" size={15} />تحديث تلقائي كل {POLL_MS / 1000} ثانية</div>
       </div>
 
       <section className="dashboard-hero">

@@ -332,3 +332,13 @@ a { color: inherit; }
   .app-content .flex.items-center.justify-between.mb-4 { align-items: flex-start; flex-direction: column; }
   .app-content .flex.items-center.justify-between.mb-4 > * { max-width: 100%; }
 }
+
+/* Direction and keyboard-flow corrections for RTL responsive layout. */
+.login-layout { direction: ltr; }
+.login-visual, .login-form-side { direction: rtl; }
+.profile-chip .topbar-icon-button { color: #AFC3BC; background: #19343B; border-color: #29464C; }
+.profile-chip .topbar-icon-button:hover { color: #FFFFFF; background: #23464B; }
+@media (max-width: 980px) {
+  .app-sidebar { visibility: hidden; }
+  .app-sidebar.mobile-open { visibility: visible; }
+}

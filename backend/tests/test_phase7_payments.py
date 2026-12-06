@@ -42,11 +42,25 @@ class FakePayments:
         self.created = (values, allocated)
         return SimpleNamespace(payment_id=uuid.uuid4(), **values)
 
+    def commit(self):
+        pass
+
+    def refresh(self, _):
+        pass
+
+
+class FakeBooks:
+    book = None
+
+    def get_active_locked(self, station_id, user_id):
+        return self.book
+
 
 def svc(inv, paid=D("0")):
     s = PaymentService.__new__(PaymentService)
     from app.services.payment_provider import CashProvider
     s.repo, s.invoices, s.provider = FakePayments(paid), FakeInvoices(inv), CashProvider()
+    s.books = FakeBooks()
     return s
 
 

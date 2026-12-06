@@ -9,6 +9,7 @@ from app.exceptions.api import ConflictError
 from app.policies.rbac import AuthContext, ensure_station_access, scoped_station_ids
 from app.repositories.invoice_repository import InvoiceRepository
 from app.repositories.payment_repository import PaymentRepository
+from app.repositories.receipt_book_repository import ReceiptBookRepository
 from app.schemas.payment import CashPaymentCreate, InvoiceBalance, PaymentOut
 from app.services.payment_provider import CashProvider, chain_hash
 
@@ -17,6 +18,7 @@ class PaymentService:
     def __init__(self, db: Session):
         self.repo = PaymentRepository(db)
         self.invoices = InvoiceRepository(db)
+        self.books = ReceiptBookRepository(db)
         self.provider = CashProvider()
 
     def _out(self, payment) -> PaymentOut:
@@ -57,7 +59,18 @@ class PaymentService:
         overpay = payload.amount_paid - allocated
 
         paid_at = datetime.now(tz=timezone.utc)
-        receipt = payload.receipt_number or f"RC-{paid_at:%Y%m%d}-{secrets.token_hex(3).upper()}"
+        receipt = payload.receipt_number
+        if receipt is None:
+            # G7b-3: رقم إيصال متسلسل من دفتر المحصل الفعّال (قفل صف داخل المعاملة).
+            book = self.books.get_active_locked(invoice.station_id, context.user.user_id)
+            if book is not None:
+                next_no = book.last_used_no + 1
+                if next_no > book.to_no:
+                    raise ConflictError()
+                book.last_used_no = next_no
+                receipt = f"{book.series_code}-{next_no}"
+            else:
+                receipt = f"RC-{paid_at:%Y%m%d}-{secrets.token_hex(3).upper()}"
         digest = chain_hash(
             self.repo.last_hash_for_station(invoice.station_id), receipt,
             invoice.invoice_id, payload.amount_paid, paid_at.isoformat(),
@@ -75,5 +88,8 @@ class PaymentService:
         }
         payment = self.repo.create_with_allocation(values, invoice.invoice_id, allocated)
         new_status = "paid" if allocated >= remaining else "partially_paid"
-        self.invoices.update(invoice, {"status": new_status})
+        # P1-4: الدفع + التخصيص + حالة الفاتورة في معاملة واحدة (commit واحد).
+        invoice.status = new_status
+        self.repo.commit()
+        self.repo.refresh(invoice)
         return self._out(payment)

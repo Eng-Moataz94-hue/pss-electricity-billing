@@ -11,6 +11,7 @@ from app.policies.rbac import AuthContext, ensure_station_access, scoped_station
 from app.repositories.billing_period_repository import BillingPeriodRepository
 from app.repositories.invoice_repository import InvoiceRepository
 from app.repositories.reading_repository import ReadingRepository
+from app.repositories.meter_repository import MeterRepository
 from app.repositories.subscription_repository import SubscriptionRepository
 from app.repositories.tariff_repository import TariffRepository
 from app.schemas.invoice import InvoiceIssue, InvoiceOut, InvoiceVoid
@@ -37,6 +38,7 @@ def _jsonable_slabs(charges) -> list:
 class InvoiceService:
     def __init__(self, db: Session):
         self.repo = InvoiceRepository(db)
+        self.meters = MeterRepository(db)
         self.subscriptions = SubscriptionRepository(db)
         self.tariffs = TariffRepository(db)
         self.readings = ReadingRepository(db)
@@ -66,6 +68,10 @@ class InvoiceService:
             raise NotFoundError()
         if reading.period_id != period.period_id:
             raise ConflictError()
+        # P1-1: القراءة يجب أن تخص عداد الاشتراك نفسه لا أي عداد في المحطة.
+        meter = self.meters.get(reading.meter_id)
+        if meter is None or meter.subscription_id != subscription.subscription_id:
+            raise ConflictError()
         # One invoice per reading: prevents double billing.
         existing = self.repo.find_by_reading(reading.reading_id)
         if existing is not None and existing.status != "void":
@@ -88,6 +94,10 @@ class InvoiceService:
             payload.previous_balance,
             payload.discount_amount,
         )
+        # P1-2: رفض الإصدار إذا لم تغطِّ الشرائح كامل الاستهلاك (تعرفة ناقصة).
+        covered = sum((c.kwh for c in calc.slabs), Decimal("0"))
+        if covered < Decimal(str(reading.consumed_kwh)):
+            raise ConflictError()
         now = datetime.now(tz=timezone.utc)
         due = payload.due_date or (now.date() + timedelta(days=DEFAULT_DUE_DAYS))
         token = secrets.token_hex(4).upper()

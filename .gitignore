@@ -39,3 +39,4 @@ mosquitto.conf
 *.zip
 *.tar.gz
 *.mp4
+*.jsonl

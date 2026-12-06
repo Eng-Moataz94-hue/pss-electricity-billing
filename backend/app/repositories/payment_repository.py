@@ -43,6 +43,12 @@ class PaymentRepository:
         total = query.count()
         return query.order_by(Payment.paid_at.desc().nullslast()).offset(skip).limit(limit).all(), total
 
+    def commit(self) -> None:
+        commit_or_conflict(self.db)
+
+    def refresh(self, obj) -> None:
+        self.db.refresh(obj)
+
     def create_with_allocation(self, values: dict, invoice_id: uuid.UUID, allocated: Decimal) -> Payment:
         payment = Payment(**values)
         self.db.add(payment)
@@ -51,7 +57,8 @@ class PaymentRepository:
             payment_id=payment.payment_id, invoice_id=invoice_id,
             allocated_amount=allocated, allocation_order=1,
         ))
-        commit_or_conflict(self.db)
+        # P1-4: بلا commit هنا؛ الالتزام الواحد يتم في الخدمة مع تحديث حالة الفاتورة.
+        self.db.flush()
         self.db.refresh(payment)
         return payment
 

@@ -1,57 +1,53 @@
-// PSS Next — visual tokens for the Power Operations workspace.
+// رموز التصميم — الاتجاه A «غرفة التشغيل». المصدر الوحيد للحقيقة البصرية.
+// التباين محسوب فعليًا (WCAG 2.2): انظر steps/design/phase2-foundations.md.
 export const colors = {
-  bg: "#F3F6F4",
+  bg: "#F2F5F6",            // خلفية التطبيق (حياد مصبوغ بارد)
   surface: "#FFFFFF",
-  surfaceSubtle: "#F7FAF8",
-  border: "#E3EAE6",
-  borderStrong: "#C8D5CE",
-  text: "#10251F",
-  textSecondary: "#63756E",
-  textDisabled: "#9BAAA4",
-  brand: "#087F68",
-  brandHover: "#066653",
-  brandTint: "#E5F4EF",
-  mint: "#B9EF75",
-  mintSoft: "#EAF8D9",
-  sidebar: "#0C1D25",
-  sidebarElevated: "#132C35",
-  sidebarSelected: "#1C3D42",
-  sidebarHover: "#17323A",
-  sidebarDivider: "#263F47",
-  sidebarMuted: "#80969A",
-  sidebarText: "#D4E0DC",
-  sidebarActive: "#B9EF75",
-  success: "#16845B",
-  successTint: "#E7F6EE",
-  warning: "#A96913",
-  warningText: "#89540C",
-  warningTint: "#FFF5E5",
-  danger: "#C84B4B",
-  dangerTint: "#FCECEC",
-  info: "#27728A",
-  infoTint: "#EAF4F8",
-  chart: "#0B8A70",
-  chartSoft: "#DDF3E9",
-  ink: "#10251F",
+  surfaceSubtle: "#F7FAFA", // ترويسات الجداول
+  border: "#DCE4E7",
+  borderStrong: "#B9C7CC",
+  text: "#17242E",          // 15.81 على السطح
+  textSecondary: "#5C707A", // 5.18 على السطح
+  textDisabled: "#94A5AD",
+  brand: "#0E6E6B",         // 6.07 على السطح
+  brandHover: "#0A5754",    // 8.39 (أبيض عليه)
+  brandTint: "#E3F0EF",
+  sidebar: "#17242E",
+  sidebarSelected: "#1F323C", // خلفية العنصر النشط
+  sidebarHover: "#1C2C35",
+  sidebarDivider: "#2A3A44",
+  sidebarMuted: "#6E8593",   // عناوين الأقسام والسطر الثانوي
+  sidebarText: "#C7D2D8",   // 10.27 على القائمة
+  sidebarActive: "#2FA79F", // 5.38 على القائمة
+  success: "#17754F",       // 5.69
+  successTint: "#E4F0EA",
+  warning: "#B97A10",       // مؤشرات كبيرة فقط (3.59)
+  warningText: "#9A6A0D",   // نص التحذير 4.73
+  warningTint: "#F7EFDD",
+  danger: "#C0392B",        // 5.44
+  dangerTint: "#F8E9E7",
+  info: "#17617A",          // 6.94
+  infoTint: "#E5EEF2",
 } as const;
 
-export const space = [0, 4, 8, 12, 16, 24, 32, 48, 64] as const;
-export const radius = { sm: 8, md: 14, lg: 20, xl: 26 } as const;
+export const space = [0, 4, 8, 12, 16, 24, 32, 48] as const; // شبكة 4/8 صارمة
+
+export const radius = { sm: 2, md: 4 } as const; // مستويان فقط، يُغيَّران بقصد
+
 export const fontFamily = '"IBM Plex Sans Arabic", "Segoe UI", sans-serif';
 
 export const typeScale = {
-  caption: { fontSize: 12, lineHeight: 1.65 },
-  body2: { fontSize: 13, lineHeight: 1.75 },
-  body1: { fontSize: 14, lineHeight: 1.75 },
-  subtitle: { fontSize: 16, lineHeight: 1.5 },
+  // أحجام محددة فقط: 12/13/14/16/20/24/32
+  caption: { fontSize: 12, lineHeight: 1.6 },
+  body2: { fontSize: 13, lineHeight: 1.7 },
+  body1: { fontSize: 14, lineHeight: 1.7 },
+  subtitle: { fontSize: 16, lineHeight: 1.4 },
   h3: { fontSize: 20, lineHeight: 1.4 },
-  h2: { fontSize: 26, lineHeight: 1.3 },
-  metric: { fontSize: 32, lineHeight: 1.15 },
+  h2: { fontSize: 24, lineHeight: 1.35 },
+  metric: { fontSize: 32, lineHeight: 1.2 },
 } as const;
 
 export const shadow = {
   none: "none",
-  sm: "0 2px 8px rgba(16, 37, 31, 0.04)",
-  md: "0 12px 32px rgba(16, 37, 31, 0.08)",
-  float: "0 20px 54px rgba(7, 26, 22, 0.16)",
+  sm: "0 1px 2px rgba(23, 36, 46, 0.06)", // مستوى واحد خفيف فقط
 } as const;

@@ -1,13 +1,13 @@
-import { AppBar, Box, Button, Drawer, List, ListItemButton, ListItemText, Toolbar, Typography } from "@mui/material";
-import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { useMemo, useState } from "react";
+import { Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { useMediaQuery } from "@mui/material";
 import { useAuth } from "./auth";
 import { hasPermission } from "./lib/api";
-import { colors } from "./design/tokens";
 import { LogoMark } from "./design/LogoMark";
+import { NotificationBell } from "./components/NotificationBell";
 import AlertsPage from "./pages/AlertsPage";
 import DesignGalleryPage from "./pages/DesignGalleryPage";
 import SignaturePrototypes from "./pages/SignaturePrototypes";
-import { NotificationBell } from "./components/NotificationBell";
 import ReportsPage from "./pages/ReportsPage";
 import AreasPage from "./pages/AreasPage";
 import BoxesPage from "./pages/BoxesPage";
@@ -27,116 +27,172 @@ import TariffsPage from "./pages/TariffsPage";
 import { RESOURCES } from "./resources";
 
 const SPECIAL: Record<string, () => JSX.Element> = {
-  stations: StationsPage,
-  areas: AreasPage,
-  boxes: BoxesPage,
-  tariffs: TariffsPage,
-  subscribers: SubscribersPage,
-  subscriptions: SubscriptionsPage,
-  meters: MetersPage,
-  periods: PeriodsPage,
-  readings: ReadingsPage,
-  invoices: InvoicesPage,
-  payments: PaymentsPage,
-  alerts: AlertsPage,
-  reports: ReportsPage,
+  stations: StationsPage, areas: AreasPage, boxes: BoxesPage, tariffs: TariffsPage,
+  subscribers: SubscribersPage, subscriptions: SubscriptionsPage, meters: MetersPage,
+  periods: PeriodsPage, readings: ReadingsPage, invoices: InvoicesPage,
+  payments: PaymentsPage, alerts: AlertsPage, reports: ReportsPage,
 };
 
-const WIDTH = 224;
-
-// تجميع القائمة الجانبية بعناوين أقسام (هيكل «غرفة التشغيل»)
-const SECTIONS: { title: string; slugs: string[] }[] = [
-  { title: "التشغيل", slugs: ["alerts", "readings", "meters", "issues", "maintenance"] },
-  { title: "المالية", slugs: ["invoices", "payments", "reports"] },
-  { title: "الخدمات", slugs: ["subscribers", "subscriptions", "complaints"] },
-  { title: "الأساس", slugs: ["stations", "areas", "boxes", "tariffs", "periods"] },
+const SECTIONS = [
+  { title: "مركز التشغيل", slugs: ["alerts", "readings", "meters", "issues", "maintenance"] },
+  { title: "المالية والتحصيل", slugs: ["invoices", "payments", "receipt-books", "reports"] },
+  { title: "خدمة المشتركين", slugs: ["subscribers", "subscriptions", "complaints"] },
+  { title: "إعدادات الشبكة", slugs: ["stations", "areas", "boxes", "tariffs", "periods", "tamper-ledger"] },
 ];
+const ICONS: Record<string, string> = {
+  home: "M3 10.8 12 3l9 7.8v9.7a.5.5 0 0 1-.5.5h-6v-6h-5v6h-6a.5.5 0 0 1-.5-.5z",
+  alerts: "M12 3a6 6 0 0 0-6 6v3.2c0 .8-.3 1.5-.9 2.1L4 15.5v1h16v-1l-1.1-1.2a3 3 0 0 1-.9-2.1V9a6 6 0 0 0-6-6zm-2.2 16a2.3 2.3 0 0 0 4.4 0",
+  readings: "M4 5h16M4 12h16M4 19h16M8 3v4m8 3v4m-5 3v4",
+  meters: "M12 3a9 9 0 1 0 9 9 9 9 0 0 0-9-9zm0 4v5l3.5 2",
+  issues: "M12 3 2.8 19h18.4L12 3zm0 5v5m0 3v.2",
+  maintenance: "M14.5 6.5a4 4 0 0 0-5 5L4 17l3 3 5.5-5.5a4 4 0 0 0 5-5L15 12l-3-3z",
+  invoices: "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6m-6 4h6",
+  payments: "M3 7h18v12H3zM3 10h18m-5 5h2",
+  "receipt-books": "M5 3h14v18l-3-2-4 2-4-2-3 2zM8 8h8m-8 4h8",
+  reports: "M4 20V4m0 16h17M7 16l4-5 3 2 5-7",
+  subscribers: "M16 20v-1.5a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4V20m7-9a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm7-6a4 4 0 0 1 0 7m4 8v-1.5a4 4 0 0 0-3-3.9",
+  subscriptions: "M4 5h16M4 12h16M4 19h16m-4-17 4 3-4 3",
+  stations: "M4 20V8l8-5 8 5v12M8 20v-6h8v6M8 9h.01M12 9h.01M16 9h.01",
+  areas: "M3 7 12 3l9 4-9 4-9-4zm0 5 9 4 9-4M3 17l9 4 9-4",
+  boxes: "M4 6h16v13H4zM4 10h16M9 6v13",
+  tariffs: "M4 5h16M4 12h16M4 19h16m-3-3 3 3-3 3",
+  periods: "M4 5h16v16H4zM8 3v4m8-4v4M4 10h16",
+  "tamper-ledger": "M12 3 4 6v6c0 5 3.4 8 8 10 4.6-2 8-5 8-10V6zM9 12l2 2 4-4",
+  search: "m20 20-4.5-4.5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0z",
+  menu: "M4 6h16M4 12h16M4 18h16",
+  arrow: "M5 12h14m-6-6 6 6-6 6",
+  pin: "M12 21s7-5.3 7-12a7 7 0 1 0-14 0c0 6.7 7 12 7 12zm0-9a3 3 0 1 0 0-6 3 3 0 0 0 0 6",
+};
 
-function NavItem({ to, label, active }: { to: string; label: string; active: boolean }) {
+function Glyph({ name, size = 18 }: { name: string; size?: number }) {
+  const path = ICONS[name] ?? ICONS.home;
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={path} /></svg>;
+}
+
+function AppSidebar({ mobile, open, onClose, currentPath }: { mobile: boolean; open: boolean; onClose: () => void; currentPath: string }) {
+  const { me, signOut } = useAuth();
+  const visible = RESOURCES.filter((r) => hasPermission(me, r.permission));
+  const bySlug = Object.fromEntries(visible.map((r) => [r.slug, r]));
+  const initials = (me?.full_name ?? "PSS").trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("");
   return (
-    <ListItemButton
-      component={Link}
-      to={to}
-      selected={active}
-      sx={{
-        py: 0.5, px: 2.5, borderRight: "3px solid transparent", color: colors.sidebarText,
-        "&.Mui-selected": {
-          color: colors.surface, bgcolor: colors.sidebarSelected, borderRightColor: colors.sidebarActive,
-          "&:hover": { bgcolor: colors.sidebarSelected },
-        },
-        "&:hover": { bgcolor: colors.sidebarHover },
-      }}
-    >
-      <ListItemText primary={label} primaryTypographyProps={{ fontSize: 13, fontWeight: active ? 600 : 400 }} />
-    </ListItemButton>
+    <>
+      {mobile && open && <button className="sidebar-backdrop" aria-label="إغلاق القائمة" onClick={onClose} />}
+      <aside className={"app-sidebar" + (mobile && open ? " mobile-open" : "")}>
+        <Link to="/" className="brand-lockup" onClick={onClose} style={{ textDecoration: "none" }}>
+          <span className="brand-mark"><LogoMark size={27} fg="#B9EF75" accent="#B9EF75" /></span>
+          <span><span className="brand-name">PSS</span><span className="brand-subtitle">POWER SYSTEMS SUITE</span></span>
+        </Link>
+        <div className="sidebar-caption">مساحة العمل</div>
+        <Link to="/" onClick={onClose} className={"sidebar-link" + (currentPath === "/" ? " active" : "")}>
+          <span className="sidebar-link-icon"><Glyph name="home" /></span><span>نظرة عامة</span>
+        </Link>
+        {SECTIONS.map((section) => {
+          const items = section.slugs.map((slug) => bySlug[slug]).filter(Boolean);
+          if (!items.length) return null;
+          return <section key={section.title}>
+            <div className="sidebar-caption">{section.title}</div>
+            {items.map((item) => (
+              <Link key={item.slug} to={"/" + item.slug} onClick={onClose}
+                className={"sidebar-link" + (currentPath === "/" + item.slug ? " active" : "")}>
+                <span className="sidebar-link-icon"><Glyph name={item.slug} /></span><span>{item.title}</span>
+              </Link>
+            ))}
+          </section>;
+        })}
+        <div className="sidebar-bottom">
+          <div className="sim-mode-card">
+            <div className="sim-mode-top"><span className="status-dot" /> بيئة محاكاة واختبار</div>
+            <div className="sim-mode-copy">النظام يعمل ببيانات الاختبار والمحاكي إلى حين تركيب العدادات الميدانية.</div>
+          </div>
+          <div className="profile-chip">
+            <div className="profile-avatar">{initials}</div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div className="profile-name">{me?.full_name ?? "مستخدم النظام"}</div>
+              <div className="profile-role">{me?.is_super_admin ? "مدير النظام" : "مستخدم مصرح"}</div>
+            </div>
+            <button className="topbar-icon-button" aria-label="تسجيل الخروج" title="تسجيل الخروج" onClick={() => void signOut()}>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M10 17l5-5-5-5M15 12H3m9-8h7a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-7" /></svg>
+            </button>
+          </div>
+        </div>
+      </aside>
+    </>
   );
 }
 
 export default function App() {
-  const { me, loading, signOut } = useAuth();
+  const { me, loading } = useAuth();
   const location = useLocation();
-  if (loading) return <Typography sx={{ p: 4 }}>جارٍ التحميل...</Typography>;
+  const navigate = useNavigate();
+  const mobile = useMediaQuery("(max-width: 980px)");
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
+
+  if (loading) return <div className="empty-state"><strong>تهيئة مساحة العمل</strong><span>يتم التحقق من الجلسة والصلاحيات...</span></div>;
   if (!me) return <Login />;
 
-  const m = /^\/print\/(invoice|receipt)\/([0-9a-f-]{36})$/.exec(window.location.pathname);
-  if (m) return <PrintPage kind={m[1] as "invoice" | "receipt"} id={m[2]} />;
+  const printMatch = /^\/print\/(invoice|receipt)\/([0-9a-f-]{36})$/.exec(location.pathname);
+  if (printMatch) return <PrintPage kind={printMatch[1] as "invoice" | "receipt"} id={printMatch[2]} />;
+
   const visible = RESOURCES.filter((r) => hasPermission(me, r.permission));
-  const bySlug = Object.fromEntries(visible.map((r) => [r.slug, r]));
+  const searchResults = useMemo(() => {
+    const term = query.trim().toLocaleLowerCase("ar");
+    if (!term) return [];
+    return visible.filter((r) => r.title.toLocaleLowerCase("ar").includes(term)).slice(0, 5);
+  }, [query, visible]);
+  const routeResource = visible.find((r) => location.pathname === "/" + r.slug);
+  const title = routeResource?.title ?? (location.pathname === "/" ? "نظرة عامة" : location.pathname === "/design" ? "معرض التصميم" : "مساحة العمل");
+  const dateLabel = new Intl.DateTimeFormat("ar-YE", { timeZone: "Asia/Aden", weekday: "long", day: "numeric", month: "long" }).format(new Date());
+
+  function chooseSearch(slug: string) {
+    navigate("/" + slug);
+    setQuery("");
+    setSearchOpen(false);
+    setMobileNavOpen(false);
+  }
+
   return (
-    <Box sx={{ display: "flex" }}>
-      <AppBar position="fixed" elevation={0} sx={{ zIndex: 1201, bgcolor: colors.surface, color: colors.text, borderBottom: `1px solid ${colors.border}` }}>
-        <Toolbar variant="dense">
-          <Box sx={{ flexGrow: 1, display: "flex", alignItems: "center", gap: 1.2 }}>
-            <LogoMark size={24} fg={colors.brand} accent={colors.brand} />
-            <Typography sx={{ fontWeight: 700, fontSize: 14 }}>PSS — لوحة شركة الكهرباء</Typography>
-          </Box>
+    <div className="app-shell">
+      <AppSidebar mobile={mobile} open={mobileNavOpen} onClose={() => setMobileNavOpen(false)} currentPath={location.pathname} />
+      <div className="app-main">
+        <header className="app-topbar">
+          <button className="mobile-menu-button" aria-label="فتح القائمة" onClick={() => setMobileNavOpen(true)}><Glyph name="menu" size={20} /></button>
+          <div className="topbar-crumb">
+            <span className="topbar-eyebrow">PSS / مركز عمليات الطاقة</span>
+            <span className="topbar-title">{title}</span>
+          </div>
+          <div className="topbar-search">
+            <span className="topbar-search-icon"><Glyph name="search" size={16} /></span>
+            <input aria-label="البحث عن صفحة" placeholder="ابحث عن صفحة..." value={query}
+              onFocus={() => setSearchOpen(true)}
+              onChange={(event) => { setQuery(event.target.value); setSearchOpen(true); }}
+              onKeyDown={(event) => { if (event.key === "Enter" && searchResults[0]) chooseSearch(searchResults[0].slug); if (event.key === "Escape") setSearchOpen(false); }} />
+            {searchOpen && query.trim() && <div className="search-results">
+              {searchResults.length ? searchResults.map((result) => (
+                <button key={result.slug} className="search-result" onMouseDown={(event) => event.preventDefault()} onClick={() => chooseSearch(result.slug)}>
+                  <span>{result.title}</span><Glyph name="arrow" size={14} />
+                </button>
+              )) : <div className="search-result">لا توجد صفحة مطابقة</div>}
+            </div>}
+          </div>
+          <div className="station-pill"><Glyph name="pin" size={15} /><span>محطة إب</span><span className="station-pill-code">IBB-01</span></div>
           <NotificationBell />
-          <Typography sx={{ mx: 2, fontSize: 13, color: colors.textSecondary }}>{me.full_name}</Typography>
-          <Button color="inherit" size="small" onClick={() => void signOut()}>خروج</Button>
-        </Toolbar>
-      </AppBar>
-      <Drawer
-        variant="permanent"
-        anchor="right"
-        sx={{ width: WIDTH, "& .MuiDrawer-paper": { width: WIDTH, bgcolor: colors.sidebar, color: colors.sidebarText } }}
-      >
-        <Toolbar variant="dense" />
-        <Box sx={{ px: 2.5, py: 1.5, display: "flex", alignItems: "center", gap: 1.2, borderBottom: `1px solid ${colors.sidebarDivider}` }}>
-          <LogoMark size={22} />
-          <Box>
-            <Typography sx={{ color: colors.surface, fontWeight: 700, fontSize: 13, lineHeight: 1.3 }}>شركة الكهرباء</Typography>
-            <Typography sx={{ color: colors.sidebarMuted, fontSize: 10.5, lineHeight: 1.3 }}>محطة إب — IBB-01</Typography>
-          </Box>
-        </Box>
-        <List dense disablePadding>
-          <NavItem to="/" label="الرئيسية" active={location.pathname === "/"} />
-          {SECTIONS.map((sec) => {
-            const items = sec.slugs.map((s) => bySlug[s]).filter(Boolean);
-            if (!items.length) return null;
-            return (
-              <Box key={sec.title}>
-                <Typography sx={{ px: 2.5, pt: 1.5, pb: 0.5, fontSize: 10.5, color: colors.sidebarMuted }}>{sec.title}</Typography>
-                {items.map((r) => (
-                  <NavItem key={r.slug} to={`/${r.slug}`} label={r.title} active={location.pathname === `/${r.slug}`} />
-                ))}
-              </Box>
-            );
-          })}
-        </List>
-      </Drawer>
-      <Box component="main" sx={{ flexGrow: 1, p: 3, minWidth: 0 }}>
-        <Toolbar variant="dense" />
-        <Routes>
-          <Route path="/" element={<Dashboard />} />
+          <div className="dashboard-date">{dateLabel}</div>
+        </header>
+        <main className="app-content" onClick={() => { if (searchOpen) setSearchOpen(false); }}>
+          <Routes>
+            <Route path="/" element={<Dashboard />} />
             <Route path="/design" element={<DesignGalleryPage />} />
             <Route path="/signature-prototypes" element={<SignaturePrototypes />} />
-          {visible.map((r) => {
-            const Special = SPECIAL[r.slug];
-            return <Route key={r.slug} path={`/${r.slug}`} element={Special ? <Special /> : <ResourcePage config={r} />} />;
-          })}
-          <Route path="*" element={<Navigate to="/" />} />
-        </Routes>
-      </Box>
-    </Box>
+            {visible.map((resource) => {
+              const Special = SPECIAL[resource.slug];
+              return <Route key={resource.slug} path={"/" + resource.slug} element={Special ? <Special /> : <ResourcePage config={resource} />} />;
+            })}
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </main>
+      </div>
+    </div>
   );
 }

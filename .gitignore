@@ -1,0 +1,41 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies
+node_modules/
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+# Build outputs
+dist/
+build/
+*.egg-info/
+.coverage
+htmlcov/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store
+
+# Logs
+*.log
+npm-debug.log*
+.local-secrets/
+
+# Day 7 (Gx1) additions
+.local-backups/
+mosquitto.passwd
+mosquitto.conf
+*.pem
+*.key
+*.zip
+*.tar.gz
+*.mp4

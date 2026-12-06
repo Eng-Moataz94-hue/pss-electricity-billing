@@ -1,5 +1,6 @@
-import { Alert, Button, Paper, TextField, Typography } from "@mui/material";
+import { Alert, TextField } from "@mui/material";
 import { useState, type FormEvent } from "react";
+import { LogoMark } from "../design/LogoMark";
 import { useAuth } from "../auth";
 
 export default function Login() {
@@ -9,22 +10,61 @@ export default function Login() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    setBusy(true); setError("");
-    try { await signIn(email, password); } catch (err) { setError((err as Error).message); }
-    setBusy(false);
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      await signIn(email.trim(), password);
+    } catch (reason) {
+      setError((reason as Error).message);
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-100">
-      <Paper className="p-8 w-96" component="form" onSubmit={submit} sx={{ p: 4, width: 380 }}>
-        <Typography variant="h5" gutterBottom>PSS - تسجيل الدخول</Typography>
-        {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
-        <TextField label="البريد الإلكتروني" type="email" fullWidth margin="normal" value={email} onChange={(e) => setEmail(e.target.value)} required />
-        <TextField label="كلمة المرور" type="password" fullWidth margin="normal" value={password} onChange={(e) => setPassword(e.target.value)} required />
-        <Button type="submit" variant="contained" fullWidth disabled={busy} sx={{ mt: 2 }}>دخول</Button>
-      </Paper>
+    <div className="login-layout">
+      <section className="login-visual">
+        <div className="login-brand">
+          <span className="brand-mark"><LogoMark size={29} fg="#B9EF75" accent="#B9EF75" /></span>
+          <div><div className="login-brand-title">PSS — أنظمة الطاقة</div><div className="login-brand-sub">POWER SYSTEMS SUITE</div></div>
+        </div>
+        <div className="login-visual-content">
+          <div className="login-visual-kicker">منصة تشغيل ذكية لشبكات الكهرباء</div>
+          <h1 className="login-visual-heading">رؤية أوضح.<br />تشغيل أكثر كفاءة.</h1>
+          <p className="login-visual-text">من استقبال قراءة العداد إلى احتساب الاستهلاك ومتابعة الفاتورة والتحصيل، اجمع تفاصيل الشبكة في مساحة تشغيل واحدة.</p>
+          <div className="login-feature-list">
+            {["مراقبة العدادات", "قراءات MQTT", "الفوترة بالشرائح", "التحصيل والإيصالات", "التنبيهات الذكية"].map((item) => <span className="login-feature" key={item}><i className="login-feature-dot" />{item}</span>)}
+          </div>
+          <div style={{ marginTop: 38, maxWidth: 490 }}>
+            <svg viewBox="0 0 510 120" width="100%" role="img" aria-label="تصوير تجريدي لتدفق الطاقة والبيانات">
+              <path d="M0 88 C72 88 72 30 145 30 S218 88 288 88 365 20 435 20 468 50 510 50" fill="none" stroke="#B9EF75" strokeWidth="2.4" strokeLinecap="round" />
+              <path d="M0 105 C70 105 86 64 150 64 S224 105 294 105 370 48 442 48 474 72 510 72" fill="none" stroke="#6C9B87" strokeWidth="1.2" strokeDasharray="5 7" />
+              {[145,288,435].map((x, index) => <g key={x}><circle cx={x} cy={index === 0 ? 30 : index === 1 ? 88 : 20} r="5" fill="#B9EF75" /><circle cx={x} cy={index === 0 ? 30 : index === 1 ? 88 : 20} r="11" fill="none" stroke="#B9EF75" strokeOpacity=".22" /></g>)}
+            </svg>
+          </div>
+        </div>
+        <div className="login-foot">محطة إب · IBB-01 · بيئة محاكاة وتجهيز ميداني</div>
+      </section>
+      <section className="login-form-side">
+        <form className="login-card" onSubmit={submit}>
+          <div className="login-card-top">
+            <div className="login-card-eyebrow">مرحبًا بعودتك</div>
+            <div className="login-card-title">تسجيل الدخول</div>
+            <div className="login-card-copy">أدخل بيانات حسابك للوصول إلى مركز مراقبة وإدارة شبكة الكهرباء.</div>
+          </div>
+          {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+          <TextField label="البريد الإلكتروني" type="email" fullWidth margin="normal" value={email}
+            onChange={(event) => setEmail(event.target.value)} required autoComplete="username" />
+          <TextField label="كلمة المرور" type="password" fullWidth margin="normal" value={password}
+            onChange={(event) => setPassword(event.target.value)} required autoComplete="current-password" />
+          <button className="login-submit" type="submit" disabled={busy || !email.trim() || !password}>
+            {busy ? "جارٍ التحقق من الحساب..." : "الدخول إلى مساحة العمل"}
+          </button>
+          <div className="login-help">الدخول مخصص للمستخدمين المصرح لهم من إدارة النظام.</div>
+        </form>
+      </section>
     </div>
   );
 }

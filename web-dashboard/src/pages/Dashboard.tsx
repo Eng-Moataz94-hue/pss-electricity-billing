@@ -4,7 +4,7 @@ import { Alert, Button } from "@mui/material";
 import { useAuth } from "../auth";
 import { api, hasPermission } from "../lib/api";
 import { CONNECTED_AFTER_SECONDS, isMeterConnected } from "../lib/day3";
-import { fmtAmount, fmtDateTimeAden, fmtRiyal } from "../lib/day4";
+import { fmtAmount, fmtDateTimeAden } from "../lib/day4";
 import { POLL_MS, useResourceList } from "../lib/useResourceList";
 
 interface Summary {

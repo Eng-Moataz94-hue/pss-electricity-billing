@@ -3,7 +3,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api.v1 import billing, ops, reports, areas, auth, distribution_boxes, meters, rbac, stations, subscribers, subscriptions, tariffs, users
+from app.api.v1 import billing, receipt_books, tamper_ledger, ops, reports, areas, auth, distribution_boxes, meters, rbac, stations, subscribers, subscriptions, tariffs, users
 from app.core.config import settings
 from app.exceptions.api import PSSException
 
@@ -55,6 +55,8 @@ app.include_router(billing.periods_router)
 app.include_router(billing.readings_router)
 app.include_router(billing.invoices_router)
 app.include_router(billing.payments_router)
+app.include_router(receipt_books.router)
+app.include_router(tamper_ledger.router)
 app.include_router(ops.complaints_router)
 app.include_router(ops.issues_router)
 app.include_router(ops.maintenance_router)

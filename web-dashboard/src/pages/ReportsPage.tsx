@@ -78,11 +78,15 @@ export default function ReportsPage() {
   if (error) return <Alert severity="warning">{error}</Alert>;
   if (!data) return <Typography>جارٍ التحميل...</Typography>;
   const r = data.revenue;
+  const dailyTotal = data.consumption_by_day.reduce((sum, point) => sum + (Number(point.kwh) || 0), 0);
+  const overdueCount = data.overdue_invoices.length;
+  const complaintTotal = Object.values(data.complaints_by_status).reduce((sum, count) => sum + count, 0);
+  const issueTotal = Object.values(data.issues_by_status).reduce((sum, count) => sum + count, 0);
   return (
-    <div>
-      <div className="flex items-center justify-between mb-4">
-        <Typography variant="h5">التقارير</Typography>
-        <div className="flex gap-2">
+    <div className="report-stack">
+      <div className="page-heading">
+        <div><h1>مركز التقارير والتحليل</h1><div className="page-subtitle">مؤشرات الاستهلاك والإيرادات والتذاكر التشغيلية، مستخرجة من بيانات النظام.</div></div>
+        <div className="page-actions">
           <TextField select size="small" label="الفترة" value={periodId} onChange={(e) => setPeriodId(e.target.value)} sx={{ minWidth: 160 }}>
             <MenuItem value="">كل الفترات</MenuItem>{periods.rows.map((p) => <MenuItem key={p.period_id} value={p.period_id}>{p.period_code}</MenuItem>)}
           </TextField>
@@ -90,7 +94,13 @@ export default function ReportsPage() {
           <Button variant="outlined" onClick={() => window.print()}>طباعة / PDF</Button>
         </div>
       </div>
-      <Grid container spacing={2}>
+      <div className="module-metrics">
+        <article className="module-metric"><span className="module-metric-label">الاستهلاك اليومي المعروض</span><strong>{fmtAmount(dailyTotal.toString())} <small>kWh</small></strong><span className="module-metric-note">مجموع نقاط الرسم للفترة المختارة</span></article>
+        <article className="module-metric"><span className="module-metric-label">الإيرادات المحصلة</span><strong className="module-tone-success">{fmtRiyal(r.collected)}</strong><span className="module-metric-note">المبالغ الموزعة على الفواتير</span></article>
+        <article className="module-metric"><span className="module-metric-label">المبالغ المستحقة</span><strong>{fmtRiyal(r.due)}</strong><span className="module-metric-note">إجمالي الفواتير غير الملغاة</span></article>
+        <article className="module-metric"><span className="module-metric-label">متأخرات / تذاكر</span><strong className={overdueCount ? "module-tone-warning" : ""}>{overdueCount} / {complaintTotal + issueTotal}</strong><span className="module-metric-note">{complaintTotal} شكوى · {issueTotal} بلاغ فني</span></article>
+      </div>
+      <Grid container spacing={2} className="report-chart-grid">
         <Grid item xs={12} md={6}><Card><CardContent><Typography variant="subtitle1">الاستهلاك اليومي (kWh، توقيت عدن)</Typography>
           <LineChart data={data.consumption_by_day.map((d) => ({ label: d.day, v: Number(d.kwh) }))} /></CardContent></Card></Grid>
         <Grid item xs={12} md={6}><Card><CardContent><Typography variant="subtitle1">الإيرادات المحصّلة مقابل المستحقة</Typography>

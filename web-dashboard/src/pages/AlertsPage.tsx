@@ -28,6 +28,10 @@ export default function AlertsPage() {
   const [note, setNote] = useState(""); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
   const rows = alerts.rows.filter((a) => filter === "all" || (filter === "open" ? !a.is_resolved : !!a.is_resolved));
+  const openRows = alerts.rows.filter((alert) => !alert.is_resolved);
+  const resolvedCount = alerts.rows.filter((alert) => !!alert.is_resolved).length;
+  const highCount = openRows.filter((alert) => alert.severity === "high").length;
+  const mediumCount = openRows.filter((alert) => alert.severity === "medium").length;
 
   async function resolve() {
     if (!target) return;
@@ -40,11 +44,20 @@ export default function AlertsPage() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-4">
-        <Typography variant="h5">الإنذارات</Typography>
-        <Button variant="outlined" onClick={() => downloadCsv("alerts.csv", ["الشدة","النوع","العداد","الرسالة","التاريخ","محلول"], rows.map((r) => [r.severity, r.alert_type, serial[r.meter_id], r.message, r.created_at, r.is_resolved ? "نعم" : "لا"]))}>تصدير CSV</Button><TextField select size="small" label="العرض" value={filter} onChange={(e) => setFilter(e.target.value)} sx={{ minWidth: 160 }}>
-          <MenuItem value="open">المفتوحة</MenuItem><MenuItem value="resolved">المحلولة</MenuItem><MenuItem value="all">الكل</MenuItem>
-        </TextField>
+      <div className="page-heading">
+        <div><h1>مركز التنبيهات</h1><div className="page-subtitle">مراقبة حالات التراجع وقفزات الاستهلاك وانقطاع اتصال العدادات، مع توثيق قرار المعالجة.</div></div>
+        <div className="page-actions">
+          <Button variant="outlined" onClick={() => downloadCsv("alerts.csv", ["الشدة","النوع","العداد","الرسالة","التاريخ","محلول"], rows.map((r) => [r.severity, r.alert_type, serial[r.meter_id], r.message, r.created_at, r.is_resolved ? "نعم" : "لا"]))}>تصدير CSV</Button>
+          <TextField select size="small" label="العرض" value={filter} onChange={(e) => setFilter(e.target.value)} sx={{ minWidth: 145 }}>
+            <MenuItem value="open">المفتوحة</MenuItem><MenuItem value="resolved">المحلولة</MenuItem><MenuItem value="all">الكل</MenuItem>
+          </TextField>
+        </div>
+      </div>
+      <div className="module-metrics">
+        <article className="module-metric"><span className="module-metric-label">إنذارات مفتوحة</span><strong className={openRows.length ? "module-tone-warning" : "module-tone-success"}>{openRows.length}</strong><span className="module-metric-note">تحتاج مراجعة أو توثيق حل</span></article>
+        <article className="module-metric"><span className="module-metric-label">عالية الخطورة</span><strong className={highCount ? "module-tone-danger" : ""}>{highCount}</strong><span className="module-metric-note">تراجع قراءة أو حالات عالية</span></article>
+        <article className="module-metric"><span className="module-metric-label">متوسطة الخطورة</span><strong>{mediumCount}</strong><span className="module-metric-note">منها صمت العداد وقفزة الاستهلاك</span></article>
+        <article className="module-metric"><span className="module-metric-label">تمت معالجتها</span><strong className="module-tone-success">{resolvedCount}</strong><span className="module-metric-note">إنذار موثق الإغلاق</span></article>
       </div>
       {alerts.error && <Alert severity="error" sx={{ mb: 2 }}>{alerts.error}</Alert>}
       <TableContainer component={Paper}>

@@ -374,3 +374,13 @@ a { color: inherit; }
   .module-metric { min-height: 96px; padding: 12px; }
   .module-metric strong { font-size: 20px; }
 }
+
+.module-tone-danger { color: #C84B4B !important; }
+.report-stack { display: flex; flex-direction: column; gap: 20px; }
+.report-chart-grid .MuiCard-root { height: 100%; border-radius: 16px; }
+.report-chart-grid .MuiCardContent-root { padding: 20px; }
+.report-chart-grid .MuiTypography-subtitle1 { color: #244438; font-size: 13px; font-weight: 800; margin-bottom: 12px; }
+.report-chart-grid svg text { fill: #71837A; font-family: "IBM Plex Sans Arabic", sans-serif; }
+@media (max-width: 640px) {
+  .report-chart-grid .MuiCardContent-root { padding: 14px; }
+}

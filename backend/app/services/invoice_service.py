@@ -74,7 +74,10 @@ class InvoiceService:
             raise ConflictError()
         # One invoice per reading: prevents double billing.
         existing = self.repo.find_by_reading(reading.reading_id)
-        if existing is not None and existing.status != "void":
+        # invoices.reading_id has a live UNIQUE constraint. A void invoice
+        # remains historical and still owns that reading; re-issuing it would
+        # pass this check but fail later at INSERT with a database conflict.
+        if existing is not None:
             raise ConflictError()
         tariff = self.tariffs.get_or_404(subscription.tariff_id)
         slabs = [

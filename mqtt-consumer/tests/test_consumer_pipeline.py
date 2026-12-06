@@ -235,3 +235,16 @@ def test_config_reads_mqtt_credentials_and_topic_from_env():
     from consumer.config import ConsumerConfig
     c = ConsumerConfig.from_env({"MQTT_USERNAME": "u", "MQTT_PASSWORD": "p", "MQTT_TOPIC_READINGS": "meters/+/readings"})
     assert (c.username, c.password, c.topic_pattern) == ("u", "p", "meters/+/readings")
+
+
+
+@pytest.mark.parametrize("value", ["NaN", "Infinity", "-Infinity"])
+def test_parser_rejects_non_finite_energy(value):
+    with pytest.raises(ParseError):
+        parse_reading_message("t", payload(energy_kwh=value))
+
+
+@pytest.mark.parametrize("timestamp", [float("inf"), 1e100])
+def test_parser_rejects_out_of_range_epoch_timestamp(timestamp):
+    with pytest.raises(ParseError):
+        parse_reading_message("t", payload(ts=timestamp))

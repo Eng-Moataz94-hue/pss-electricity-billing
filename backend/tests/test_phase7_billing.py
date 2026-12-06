@@ -12,7 +12,9 @@ from app.exceptions.api import ConflictError
 from app.main import app
 from app.policies.rbac import get_auth_context
 from app.schemas.reading import ManualReadingCreate
+from app.schemas.invoice import InvoiceIssue
 from app.services.billing_calculator import SlabInput, compute_invoice, compute_slab_charges
+from app.services.invoice_service import InvoiceService
 from app.services.reading_service import ReadingService
 from tests.test_phase5_core import make_context
 
@@ -172,3 +174,46 @@ def test_invoice_list_allowed_with_permission(client):
     app.dependency_overrides[get_auth_context] = lambda: make_context(permissions=["invoices.view"])
     app.dependency_overrides[get_invoice_service] = lambda: StubSvc()
     assert client.get("/api/v1/invoices/").status_code == 200
+
+
+
+@pytest.mark.parametrize("existing_status", ["issued", "void"])
+def test_invoice_cannot_be_issued_twice_for_same_reading(existing_status):
+    """The live UNIQUE(invoices.reading_id) constraint also applies to void rows."""
+    station_id = uuid.uuid4()
+    subscription_id = uuid.uuid4()
+    period_id = uuid.uuid4()
+    reading_id = uuid.uuid4()
+    meter_id = uuid.uuid4()
+
+    subscription = SimpleNamespace(
+        subscription_id=subscription_id,
+        station_id=station_id,
+        tariff_id=uuid.uuid4(),
+        phase_type="1-phase",
+    )
+    period = SimpleNamespace(period_id=period_id, station_id=station_id)
+    reading = SimpleNamespace(
+        reading_id=reading_id,
+        station_id=station_id,
+        period_id=period_id,
+        meter_id=meter_id,
+    )
+    meter = SimpleNamespace(meter_id=meter_id, subscription_id=subscription_id)
+
+    service = InvoiceService.__new__(InvoiceService)
+    service.subscriptions = SimpleNamespace(get=lambda _id: subscription)
+    service.periods = SimpleNamespace(get=lambda _id: period)
+    service.readings = SimpleNamespace(get=lambda _id: reading)
+    service.meters = SimpleNamespace(get=lambda _id: meter)
+    service.repo = SimpleNamespace(
+        find_by_reading=lambda _id: SimpleNamespace(status=existing_status)
+    )
+
+    payload = InvoiceIssue(
+        subscription_id=subscription_id,
+        period_id=period_id,
+        reading_id=reading_id,
+    )
+    with pytest.raises(ConflictError):
+        service.issue(payload, make_context(is_super_admin=True))

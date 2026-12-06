@@ -43,6 +43,10 @@ export default function ReadingsPage() {
   const period = meter && whenIso ? periodForInstant(periods.rows, meter.station_id, whenIso) : undefined;
   const preview = meter && prev !== null && current !== "" ? previewConsumption(prev, current, meter.ct_ratio) : null;
   const below = preview?.exceptional ?? false;
+  const mqttCount = readings.rows.filter((reading) => reading.reading_source === "mqtt").length;
+  const manualCount = readings.rows.filter((reading) => reading.reading_source === "manual").length;
+  const exceptionalCount = readings.rows.filter((reading) => !!reading.is_exceptional).length;
+  const loadedConsumption = readings.rows.reduce((sum, reading) => sum + (Number(reading.consumed_kwh) || 0), 0);
 
   function reset() { setMeter(null); setCurrent(""); setWhen(""); setErr(""); setResult(null); }
 
@@ -63,9 +67,18 @@ export default function ReadingsPage() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-4">
-        <Typography variant="h5">القراءات</Typography>
-        <Button variant="outlined" onClick={() => downloadCsv("readings.csv", ["العداد","السابقة","الحالية","CT","المستهلك","المصدر","استثنائية","التاريخ"], readings.rows.map((r) => [meterLabel[r.meter_id], r.previous_reading_kwh, r.current_reading_kwh, r.ct_ratio_applied, r.consumed_kwh, r.reading_source, r.is_exceptional ? "نعم" : "لا", r.recorded_at]))}>تصدير CSV</Button>{canEnter && <Button variant="contained" onClick={() => { reset(); setOpen(true); }}>إدخال قراءة يدوية</Button>}
+      <div className="page-heading">
+        <div><h1>سجل القراءات</h1><div className="page-subtitle">متابعة القراءات الآلية واليدوية ومراجعة الاستهلاك والقراءات الاستثنائية.</div></div>
+        <div className="page-actions">
+          <Button variant="outlined" onClick={() => downloadCsv("readings.csv", ["العداد","السابقة","الحالية","CT","المستهلك","المصدر","استثنائية","التاريخ"], readings.rows.map((r) => [meterLabel[r.meter_id], r.previous_reading_kwh, r.current_reading_kwh, r.ct_ratio_applied, r.consumed_kwh, r.reading_source, r.is_exceptional ? "نعم" : "لا", r.recorded_at]))}>تصدير CSV</Button>
+          {canEnter && <Button variant="contained" onClick={() => { reset(); setOpen(true); }}>إدخال قراءة يدوية</Button>}
+        </div>
+      </div>
+      <div className="module-metrics">
+        <article className="module-metric"><span className="module-metric-label">القراءات المحمّلة</span><strong>{readings.rows.length}</strong><span className="module-metric-note">حتى 200 سجل في هذا العرض</span></article>
+        <article className="module-metric"><span className="module-metric-label">استهلاك السجلات</span><strong>{fmtAmount(loadedConsumption.toString())} <small>kWh</small></strong><span className="module-metric-note">مجموع الاستهلاك المعروض</span></article>
+        <article className="module-metric"><span className="module-metric-label">قراءات MQTT</span><strong>{mqttCount}</strong><span className="module-metric-note">استقبال آلي / محاكاة</span></article>
+        <article className="module-metric"><span className="module-metric-label">يدوية / استثنائية</span><strong>{manualCount} / {exceptionalCount}</strong><span className="module-metric-note">سجلات تتطلب مراجعة عند الحاجة</span></article>
       </div>
       {readings.error && <Alert severity="error" sx={{ mb: 2 }}>{readings.error}</Alert>}
       <TableContainer component={Paper}>

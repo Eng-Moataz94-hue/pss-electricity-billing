@@ -24,6 +24,9 @@ export default function PaymentsPage() {
   const invoices = useResourceList<Invoice>("/api/v1/invoices/?limit=200");
   const invNumber = useMemo(() => Object.fromEntries(invoices.rows.map((i) => [i.invoice_id, i.invoice_number])), [invoices.rows]);
   const payable = invoices.rows.filter((i) => ["issued", "partially_paid", "overdue"].includes(i.status ?? ""));
+  const collectedTotal = payments.rows.reduce((sum, payment) => sum + (Number(payment.amount_paid) || 0), 0);
+  const overpaymentTotal = payments.rows.reduce((sum, payment) => sum + (Number(payment.overpayment_credit) || 0), 0);
+  const allocatedTotal = payments.rows.reduce((sum, payment) => sum + (Number(payment.allocated_amount) || 0), 0);
   const [open, setOpen] = useState(false);
   const [invId, setInvId] = useState(""); const [amount, setAmount] = useState(""); const [sender, setSender] = useState("");
   const [balance, setBalance] = useState<Balance | null>(null);
@@ -53,9 +56,18 @@ export default function PaymentsPage() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-4">
-        <Typography variant="h5">المدفوعات (نقدًا)</Typography>
-        <Button variant="outlined" onClick={() => downloadCsv("payments.csv", ["رقم السند","الفاتورة","المبلغ","المخصص","رصيد زائد","التاريخ"], payments.rows.map((r) => [r.receipt_number, r.invoice_id ? invNumber[r.invoice_id] : "", r.amount_paid, r.allocated_amount, r.overpayment_credit, r.paid_at]))}>تصدير CSV</Button>{canRecord && <Button variant="contained" onClick={() => { setInvId(""); setAmount(""); setSender(""); setErr(""); setResult(null); setOpen(true); }}>تسجيل دفعة نقدية</Button>}
+      <div className="page-heading">
+        <div><h1>التحصيل والمدفوعات</h1><div className="page-subtitle">متابعة الدفعات النقدية، تخصيصها للفواتير، وأرقام الإيصالات الصادرة.</div></div>
+        <div className="page-actions">
+          <Button variant="outlined" onClick={() => downloadCsv("payments.csv", ["رقم السند","الفاتورة","المبلغ","المخصص","رصيد زائد","التاريخ"], payments.rows.map((r) => [r.receipt_number, r.invoice_id ? invNumber[r.invoice_id] : "", r.amount_paid, r.allocated_amount, r.overpayment_credit, r.paid_at]))}>تصدير CSV</Button>
+          {canRecord && <Button variant="contained" onClick={() => { setInvId(""); setAmount(""); setSender(""); setErr(""); setResult(null); setOpen(true); }}>تسجيل دفعة نقدية</Button>}
+        </div>
+      </div>
+      <div className="module-metrics">
+        <article className="module-metric"><span className="module-metric-label">إجمالي المبالغ المستلمة</span><strong>{fmtRiyal(collectedTotal)}</strong><span className="module-metric-note">ضمن الدفعات المحمّلة</span></article>
+        <article className="module-metric"><span className="module-metric-label">عدد سندات القبض</span><strong>{payments.rows.length}</strong><span className="module-metric-note">سندًا مسجلًا</span></article>
+        <article className="module-metric"><span className="module-metric-label">المخصص للفواتير</span><strong>{fmtRiyal(allocatedTotal)}</strong><span className="module-metric-note">مبالغ مرتبطة بالفواتير</span></article>
+        <article className="module-metric"><span className="module-metric-label">أرصدة زائدة</span><strong>{fmtRiyal(overpaymentTotal)}</strong><span className="module-metric-note">تحتاج متابعة محاسبية</span></article>
       </div>
       {payments.error && <Alert severity="error" sx={{ mb: 2 }}>{payments.error}</Alert>}
       <TableContainer component={Paper}>

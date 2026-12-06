@@ -32,6 +32,11 @@ export default function MetersPage() {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [notice, setNotice] = useState<Notice | null>(null);
   const now = Date.now();
+  const regularMeters = rows.filter((meter) => !meter.is_feeder_meter);
+  const onlineMeters = regularMeters.filter((meter) => isMeterConnected(meter.last_seen_at, now)).length;
+  const offlineMeters = regularMeters.length - onlineMeters;
+  const feederMeters = rows.filter((meter) => meter.is_feeder_meter).length;
+  const linkedMeters = regularMeters.filter((meter) => !!meter.subscription_id).length;
 
   async function loadBoxes() {
     const boxes = await api<BoxOpt[]>("/api/v1/distribution-boxes/");
@@ -110,9 +115,15 @@ export default function MetersPage() {
   const fields = dialog?.mode === "edit" ? editFields : dialog?.mode === "link" ? linkFields : createFields;
   return (
     <div>
-      <div className="flex items-center justify-between mb-4">
-        <Typography variant="h5">العدادات</Typography>
-        {canManage && <Button variant="contained" onClick={() => { setFeeder(false); setStationSel(""); setDialog({ mode: "create" }); }}>إضافة عداد</Button>}
+      <div className="page-heading">
+        <div><h1>إدارة العدادات</h1><div className="page-subtitle">مراقبة الاتصال والقياسات وربط العدادات باشتراكات المشتركين.</div></div>
+        <div className="page-actions">{canManage && <Button variant="contained" onClick={() => { setFeeder(false); setStationSel(""); setDialog({ mode: "create" }); }}>إضافة عداد</Button>}</div>
+      </div>
+      <div className="module-metrics">
+        <article className="module-metric"><span className="module-metric-label">إجمالي العدادات</span><strong>{rows.length}</strong><span className="module-metric-note">{feederMeters} عداد مغذٍّ</span></article>
+        <article className="module-metric"><span className="module-metric-label">متصلة الآن</span><strong className="module-tone-success">{onlineMeters}</strong><span className="module-metric-note">ظهرت خلال {CONNECTED_AFTER_SECONDS / 60} دقائق</span></article>
+        <article className="module-metric"><span className="module-metric-label">غير متصلة</span><strong className={offlineMeters ? "module-tone-warning" : ""}>{offlineMeters}</strong><span className="module-metric-note">تحتاج التحقق من الاتصال</span></article>
+        <article className="module-metric"><span className="module-metric-label">مرتبطة باشتراك</span><strong>{linkedMeters}</strong><span className="module-metric-note">من العدادات غير المغذية</span></article>
       </div>
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       <TableContainer component={Paper}>

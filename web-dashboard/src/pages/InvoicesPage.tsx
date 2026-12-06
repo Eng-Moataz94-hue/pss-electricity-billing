@@ -43,6 +43,11 @@ export default function InvoicesPage() {
   const filtered = invoices.rows.filter((i) =>
     (!status || i.status === status) && (!periodF || i.period_id === periodF) &&
     (!subscriberF || subMap[i.subscription_id]?.subscriber_id === subscriberF));
+  const invoiceValue = filtered.reduce((sum, invoice) => sum + (Number(invoice.total_amount) || 0), 0);
+  const issuedCount = filtered.filter((invoice) => invoice.status === "issued").length;
+  const paidCount = filtered.filter((invoice) => invoice.status === "paid").length;
+  const overdueCount = filtered.filter((invoice) => invoice.status === "overdue").length;
+  const partialCount = filtered.filter((invoice) => invoice.status === "partially_paid").length;
 
   // إصدار
   const [issueOpen, setIssueOpen] = useState(false);
@@ -101,11 +106,20 @@ export default function InvoicesPage() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-4">
-        <Typography variant="h5">الفواتير</Typography>
-        <Button variant="outlined" onClick={() => downloadCsv("invoices.csv", ["رقم الفاتورة","المشترك","الفترة","kWh","الإجمالي","الاستحقاق","الحالة"], filtered.map((r) => [r.invoice_number, subscriberName[subMap[r.subscription_id]?.subscriber_id], periodCode[r.period_id], r.consumed_kwh, r.total_amount, r.due_date, r.status]))}>تصدير CSV</Button>{canIssue && <Button variant="contained" onClick={() => { setSubId(""); setPerId(""); setReadId(""); setIssueErr(""); setIssueOpen(true); }}>إصدار فاتورة</Button>}
+      <div className="page-heading">
+        <div><h1>إدارة الفواتير</h1><div className="page-subtitle">إصدار ومراجعة الفواتير المحسوبة من قراءات الاستهلاك، مع الاحتفاظ بسجل الإلغاء.</div></div>
+        <div className="page-actions">
+          <Button variant="outlined" onClick={() => downloadCsv("invoices.csv", ["رقم الفاتورة","المشترك","الفترة","kWh","الإجمالي","الاستحقاق","الحالة"], filtered.map((r) => [r.invoice_number, subscriberName[subMap[r.subscription_id]?.subscriber_id], periodCode[r.period_id], r.consumed_kwh, r.total_amount, r.due_date, r.status]))}>تصدير CSV</Button>
+          {canIssue && <Button variant="contained" onClick={() => { setSubId(""); setPerId(""); setReadId(""); setIssueErr(""); setIssueOpen(true); }}>إصدار فاتورة</Button>}
+        </div>
       </div>
-      <div className="flex gap-2 mb-3">
+      <div className="module-metrics">
+        <article className="module-metric"><span className="module-metric-label">قيمة الفواتير المعروضة</span><strong>{fmtRiyal(invoiceValue)}</strong><span className="module-metric-note">إجمالي السجلات بعد الفلترة</span></article>
+        <article className="module-metric"><span className="module-metric-label">إجمالي الفواتير</span><strong>{filtered.length}</strong><span className="module-metric-note">فاتورة ضمن القائمة</span></article>
+        <article className="module-metric"><span className="module-metric-label">صادرة / مدفوعة جزئيًا</span><strong>{issuedCount + partialCount}</strong><span className="module-metric-note">{issuedCount} صادرة · {partialCount} جزئية</span></article>
+        <article className="module-metric"><span className="module-metric-label">مدفوعة / متأخرة</span><strong>{paidCount} / {overdueCount}</strong><span className="module-metric-note">حالة التحصيل في السجلات المعروضة</span></article>
+      </div>
+      <div className="module-filters flex gap-2 mb-3">
         <TextField select size="small" label="الحالة" value={status} onChange={(e) => setStatus(e.target.value)} sx={{ minWidth: 160 }}>
           <MenuItem value="">الكل</MenuItem>{Object.entries(INVOICE_STATUS).map(([k, v]) => <MenuItem key={k} value={k}>{v}</MenuItem>)}
         </TextField>

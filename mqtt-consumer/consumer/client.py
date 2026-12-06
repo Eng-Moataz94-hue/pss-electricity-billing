@@ -28,7 +28,7 @@ def _make_client(config: ConsumerConfig, on_message):
     def handle_connect(client, userdata, flags, rc, properties=None):
         if rc == 0:
             logger.info("connected to broker, subscribing to %s", config.topic_pattern)
-            client.subscribe(config.topic_pattern)
+            client.subscribe(config.topic_pattern, qos=1)
         else:
             logger.error("broker connection failed with code %s", rc)
 

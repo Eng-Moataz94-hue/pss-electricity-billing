@@ -1,4 +1,5 @@
 import uuid
+from datetime import datetime, timezone
 from collections.abc import Sequence
 
 from sqlalchemy import func, or_
@@ -102,6 +103,7 @@ class RbacRepository:
                     granted_by_user_id=granted_by,
                     can_access=True,
                     is_default=False,
+                    granted_at=datetime.now(tz=timezone.utc),
                 )
             )
 
@@ -133,6 +135,8 @@ class RbacRepository:
         ).first()
         if exists:
             raise ConflictError()
+        if user.created_at is None:
+            user.created_at = datetime.now(tz=timezone.utc)
         self.db.add(user)
         self.db.flush()
         return user

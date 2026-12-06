@@ -4,6 +4,8 @@
 على اتصال/جلسة SQLAlchemy ويُستدعى من خط معالجة المستهلك بعد كل قراءة محفوظة،
 ومن مهمة العدادات الصامتة. الحدود من ALERT_* في البيئة لا من ثوابت متناثرة.
 """
+import hashlib
+import json
 import os
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
@@ -114,10 +116,35 @@ class AlertEngine:
         if self.dry_run:
             return {"alert_type": alert_type, "severity": severity, "message": message, "dry_run": True}
         row = self.db.execute(text(
-            "INSERT INTO alerts (station_id, meter_id, reading_id, alert_type, severity, message, is_resolved) "
-            "VALUES (:s, :m, :r, :t, :sev, :msg, FALSE) RETURNING alert_id"),
-            {"s": station_id, "m": meter_id, "r": reading_id, "t": alert_type, "sev": severity, "msg": message}).first()
+            "INSERT INTO alerts (station_id, meter_id, reading_id, alert_type, severity, message, is_resolved, created_at) "
+            "VALUES (:s, :m, :r, :t, :sev, :msg, FALSE, :now) RETURNING alert_id"),
+            {"s": station_id, "m": meter_id, "r": reading_id, "t": alert_type, "sev": severity,
+             "msg": message, "now": datetime.now(tz=timezone.utc)}).first()
         alert_id = row[0]
+        if alert_type == ALERT_REGRESSION:
+            # G7b-4: سجل التلاعب — صف دفتر بسلسلة هاش ضمن نفس معاملة الإنذار.
+            prev = self.db.execute(text(
+                "SELECT current_hash FROM tamper_audit_ledger WHERE station_id = :s "
+                "ORDER BY ledger_id DESC LIMIT 1"), {"s": station_id}).first()
+            previous_hash = prev[0] if prev else "0" * 64  # العمود إلزامي: بصمة التكوين للصف الأول
+            snapshot = json.dumps({
+                "alert_id": str(alert_id), "alert_type": alert_type, "meter_id": str(meter_id),
+                "reading_id": str(reading_id) if reading_id else None, "message": message,
+                "at": datetime.now(tz=timezone.utc).isoformat(),
+            }, ensure_ascii=False)
+            current_hash = hashlib.sha256(
+                ((previous_hash or "") + "|" + snapshot).encode("utf-8")).hexdigest()
+            # actor/checker إلزاميان حيًا: صفوف التنبيه تُسجَّل بفاعل النظام (أول مدير نظام).
+            sys_actor = self.db.execute(text(
+                "SELECT user_id FROM users WHERE is_super_admin = TRUE "
+                "AND COALESCE(status, 'active') = 'active' ORDER BY created_at NULLS LAST LIMIT 1")).first()
+            actor_id = sys_actor[0] if sys_actor else None
+            self.db.execute(text(
+                "INSERT INTO tamper_audit_ledger (station_id, actor_user_id, checker_user_id, "
+                "entity_name, entity_id, action_type, payload_snapshot, previous_hash, current_hash, created_at) "
+                "VALUES (:s, :a, :a, 'alert', :e, 'tamper_alert', CAST(:p AS jsonb), :ph, :ch, :now)"),
+                {"s": station_id, "a": actor_id, "e": alert_id, "p": snapshot, "ph": previous_hash,
+                 "ch": current_hash, "now": datetime.now(tz=timezone.utc)})
         self.notify_station_managers(station_id, alert_id, f"إنذار جديد: {alert_type}", message)
         self.db.commit()
         return {"alert_id": alert_id, "alert_type": alert_type, "severity": severity, "message": message}
@@ -152,7 +179,8 @@ class AlertEngine:
         if dup:
             return False
         self.db.execute(text(
-            "INSERT INTO notifications (station_id, user_id, channel, title, body, reference_type, reference_id, is_read) "
-            "VALUES (:s, :u, 'in_app', :t, :b, :rt, :ri, FALSE)"),
-            {"s": station_id, "u": user_id, "t": title, "b": body, "rt": reference_type, "ri": reference_id})
+            "INSERT INTO notifications (station_id, user_id, channel, title, body, reference_type, reference_id, is_read, sent_at) "
+            "VALUES (:s, :u, 'in_app', :t, :b, :rt, :ri, FALSE, :now)"),
+            {"s": station_id, "u": user_id, "t": title, "b": body, "rt": reference_type, "ri": reference_id,
+             "now": datetime.now(tz=timezone.utc)})
         return True

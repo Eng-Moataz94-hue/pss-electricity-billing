@@ -1,4 +1,5 @@
 import uuid
+from datetime import datetime, timezone
 from collections.abc import Sequence
 
 from sqlalchemy import or_
@@ -51,6 +52,7 @@ class SubscriberRepository:
         return items, total
 
     def create(self, values: dict) -> Subscriber:
+        values.setdefault("created_at", datetime.now(tz=timezone.utc))
         subscriber = Subscriber(**values)
         self.db.add(subscriber)
         commit_or_conflict(self.db)

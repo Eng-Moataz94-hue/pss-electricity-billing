@@ -1,4 +1,5 @@
 import uuid
+from datetime import datetime, timezone
 from collections.abc import Sequence
 
 from sqlalchemy import or_
@@ -56,6 +57,7 @@ class MeterRepository:
         return items, total
 
     def create(self, values: dict) -> Meter:
+        values.setdefault("installed_at", datetime.now(tz=timezone.utc))
         meter = Meter(**values)
         self.db.add(meter)
         commit_or_conflict(self.db)

@@ -24,6 +24,7 @@ class FakeDB:
         self.open_alerts = set(open_alerts); self.history = list(history)
         self.managers = list(managers); self.admins = list(admins); self.meters = list(meters)
         self.notified = set(notified); self.inserted_alerts = []; self.inserted_notifs = []; self.commits = 0
+        self.ledger = []
 
     def execute(self, stmt, params=None):
         sql = str(stmt); p = params or {}
@@ -43,6 +44,13 @@ class FakeDB:
             self.inserted_notifs.append(p); self.notified.add((p["u"], p["rt"], p["ri"])); return _Res([])
         if "FROM meters" in sql:
             return _Res(self.meters)
+        if "FROM users WHERE is_super_admin = TRUE AND COALESCE" in sql:
+            return _Res([(uuid.uuid4(),)])
+        if "FROM tamper_audit_ledger" in sql:
+            last = self.ledger[-1] if self.ledger else None
+            return _Res([(last["ch"],)] if last else [])
+        if "INSERT INTO tamper_audit_ledger" in sql:
+            self.ledger.append(p); return _Res([])
         raise AssertionError(sql)
 
     def commit(self): self.commits += 1
@@ -133,3 +141,20 @@ def test_report_helpers_decimal_strings_and_outstanding():
     r = revenue_summary(D("41850.00"), D("40000.00"))
     assert r == {"due": "41850.00", "collected": "40000.00", "outstanding": "1850.00"}
     assert revenue_summary(D("10"), D("12"))["outstanding"] == "0"   # لا سالب
+
+
+def test_tamper_ledger_row_written_with_hash_chain():
+    """G7b-4: إنذار التلاعب يكتب صف دفتر بسلسلة هاش، والثاني يربط بالأول."""
+    from app.services.alert_rules import ALERT_REGRESSION, AlertEngine
+    m, r, s_id = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    db = FakeDB()
+    engine = AlertEngine(db, dry_run=False)
+    engine._create(m, s_id, r, ALERT_REGRESSION, "high", "تراجع أول")
+    engine2 = AlertEngine(db, dry_run=False)
+    m2, r2 = uuid.uuid4(), uuid.uuid4()
+    engine2._create(m2, s_id, r2, ALERT_REGRESSION, "high", "تراجع ثان")
+    assert len(db.ledger) == 2
+    first, second = db.ledger
+    assert first["ph"] == "0" * 64 and first["ch"]
+    assert second["ph"] == first["ch"]
+    assert first["now"] is not None

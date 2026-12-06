@@ -1,4 +1,5 @@
 import uuid
+from datetime import datetime, timezone
 from collections.abc import Sequence
 
 from sqlalchemy import or_
@@ -48,6 +49,7 @@ class StationRepository:
         return items, total
 
     def create(self, values: dict) -> Station:
+        values.setdefault("created_at", datetime.now(tz=timezone.utc))
         station = Station(**values)
         self.db.add(station)
         commit_or_conflict(self.db)

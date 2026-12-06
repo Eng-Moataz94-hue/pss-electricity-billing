@@ -1,4 +1,5 @@
 import uuid
+from datetime import datetime, timezone
 
 from sqlalchemy.orm import Session
 
@@ -38,6 +39,10 @@ class OpsRepository:
         return query.order_by(order).offset(skip).limit(limit).all(), total
 
     def create(self, values: dict):
+        now = datetime.now(tz=timezone.utc)
+        for col in ("created_at", "executed_at"):
+            if hasattr(self.model, col):
+                values.setdefault(col, now)
         item = self.model(**values)
         self.db.add(item)
         commit_or_conflict(self.db)
@@ -52,5 +57,6 @@ class OpsRepository:
         return item
 
     def add_history(self, values: dict):
+        values.setdefault("changed_at", datetime.now(tz=timezone.utc))
         self.db.add(TicketStatusHistory(**values))
         commit_or_conflict(self.db)

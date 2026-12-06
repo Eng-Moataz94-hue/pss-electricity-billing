@@ -1,0 +1,10 @@
+{
+  "device_key": "device_id",
+  "energy_kwh": "energy_kwh",
+  "recorded_at": "ts",
+  "voltage": "voltage",
+  "current": "current",
+  "power_factor": "power_factor",
+  "rssi": "rssi",
+  "prestate_word": "prestate"
+}

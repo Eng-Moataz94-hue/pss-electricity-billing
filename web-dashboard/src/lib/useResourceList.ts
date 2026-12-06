@@ -9,15 +9,16 @@ export function useResourceList<T = Record<string, unknown>>(endpoint: string, p
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [updatedAt, setUpdatedAt] = useState<number | null>(null);
-  const first = useRef(true);
+  const hasLoaded = useRef(false);
   const fetchNow = useCallback((silent: boolean) => {
-    if (!silent) { setLoading(true); setError(""); }
-    api<T[]>(endpoint).then((r) => { setRows(r); setError(""); setUpdatedAt(Date.now()); })
-      .catch((e: Error) => { if (!silent) setError(e.message); })
-      .finally(() => { if (!silent) setLoading(false); });
+    const showInitialLoading = !hasLoaded.current && !silent;
+    if (showInitialLoading) { setLoading(true); setError(""); }
+    api<T[]>(endpoint).then((r) => { hasLoaded.current = true; setRows(r); setError(""); setUpdatedAt(Date.now()); })
+      .catch((e: Error) => { if (!silent || !hasLoaded.current) setError(e.message); })
+      .finally(() => { if (showInitialLoading) setLoading(false); });
   }, [endpoint]);
-  const reload = useCallback(() => fetchNow(false), [fetchNow]);
-  useEffect(() => { first.current = true; fetchNow(false); }, [fetchNow]);
+  const reload = useCallback(() => fetchNow(hasLoaded.current), [fetchNow]);
+  useEffect(() => { fetchNow(false); }, [fetchNow]);
   useEffect(() => {
     if (!pollMs) return;
     const id = window.setInterval(() => { if (!document.hidden) fetchNow(true); }, pollMs);

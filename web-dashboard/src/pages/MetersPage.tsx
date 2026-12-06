@@ -1,3 +1,4 @@
+import { i18nText } from "../i18n";
 // شاشة العدادات (3-D): إنشاء وتعديل وربط/فك ربط باشتراك، ومؤشر اتصال محسوب في الواجهة.
 import { Alert, Button, Chip, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from "@mui/material";
 import { useState } from "react";
@@ -116,29 +117,29 @@ export default function MetersPage() {
   return (
     <div>
       <div className="page-heading">
-        <div><h1>إدارة العدادات</h1><div className="page-subtitle">مراقبة الاتصال والقياسات وربط العدادات باشتراكات المشتركين.</div></div>
-        <div className="page-actions">{canManage && <Button variant="contained" onClick={() => { setFeeder(false); setStationSel(""); setDialog({ mode: "create" }); }}>إضافة عداد</Button>}</div>
+        <div><h1>{i18nText("إدارة العدادات")}</h1><div className="page-subtitle">{i18nText("مراقبة الاتصال والقياسات وربط العدادات باشتراكات المشتركين.")}</div></div>
+        <div className="page-actions">{canManage && <Button variant="contained" onClick={() => { setFeeder(false); setStationSel(""); setDialog({ mode: "create" }); }}>{i18nText("إضافة عداد")}</Button>}</div>
       </div>
       <div className="module-metrics">
-        <article className="module-metric"><span className="module-metric-label">إجمالي العدادات</span><strong>{rows.length}</strong><span className="module-metric-note">{feederMeters} عداد مغذٍّ</span></article>
-        <article className="module-metric"><span className="module-metric-label">متصلة الآن</span><strong className="module-tone-success">{onlineMeters}</strong><span className="module-metric-note">ظهرت خلال {CONNECTED_AFTER_SECONDS / 60} دقائق</span></article>
-        <article className="module-metric"><span className="module-metric-label">غير متصلة</span><strong className={offlineMeters ? "module-tone-warning" : ""}>{offlineMeters}</strong><span className="module-metric-note">تحتاج التحقق من الاتصال</span></article>
-        <article className="module-metric"><span className="module-metric-label">مرتبطة باشتراك</span><strong>{linkedMeters}</strong><span className="module-metric-note">من العدادات غير المغذية</span></article>
+        <article className="module-metric"><span className="module-metric-label">{i18nText("إجمالي العدادات")}</span><strong>{rows.length}</strong><span className="module-metric-note">{feederMeters} عداد مغذٍّ</span></article>
+        <article className="module-metric"><span className="module-metric-label">{i18nText("متصلة الآن")}</span><strong className="module-tone-success">{onlineMeters}</strong><span className="module-metric-note">ظهرت خلال {CONNECTED_AFTER_SECONDS / 60} دقائق</span></article>
+        <article className="module-metric"><span className="module-metric-label">{i18nText("غير متصلة")}</span><strong className={offlineMeters ? "module-tone-warning" : ""}>{offlineMeters}</strong><span className="module-metric-note">{i18nText("تحتاج التحقق من الاتصال")}</span></article>
+        <article className="module-metric"><span className="module-metric-label">{i18nText("مرتبطة باشتراك")}</span><strong>{linkedMeters}</strong><span className="module-metric-note">{i18nText("من العدادات غير المغذية")}</span></article>
       </div>
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       <TableContainer component={Paper}>
         <Table size="small">
           <TableHead><TableRow>
-            <TableCell>التسلسلي</TableCell><TableCell>اسم IoT</TableCell><TableCell>الموديل</TableCell><TableCell>CT</TableCell>
-            <TableCell>الريلاي</TableCell><TableCell>آخر ظهور</TableCell><TableCell>RSSI</TableCell><TableCell>الاتصال</TableCell>
-            {canManage && <TableCell>إجراءات</TableCell>}
+            <TableCell>{i18nText("التسلسلي")}</TableCell><TableCell>{i18nText("اسم IoT")}</TableCell><TableCell>{i18nText("الموديل")}</TableCell><TableCell>CT</TableCell>
+            <TableCell>{i18nText("الريلاي")}</TableCell><TableCell>{i18nText("آخر ظهور")}</TableCell><TableCell>RSSI</TableCell><TableCell>{i18nText("الاتصال")}</TableCell>
+            {canManage && <TableCell>{i18nText("إجراءات")}</TableCell>}
           </TableRow></TableHead>
           <TableBody>
             {rows.map((m) => {
               const online = isMeterConnected(m.last_seen_at, now);
               return (
                 <TableRow key={m.meter_id}>
-                  <TableCell dir="ltr" style={{ textAlign: "right" }}>{m.meter_serial}{m.is_feeder_meter ? <Chip size="small" label="مغذٍّ" color="info" sx={{ mr: 1 }} /> : null}</TableCell>
+                  <TableCell dir="ltr" style={{ textAlign: "right" }}>{m.meter_serial}{m.is_feeder_meter ? <Chip size="small" label={i18nText("مغذٍّ")} color="info" sx={{ mr: 1 }} /> : null}</TableCell>
                   <TableCell dir="ltr" style={{ textAlign: "right" }}>{m.iot_device_name ?? "-"}</TableCell>
                   <TableCell>{m.meter_model}</TableCell>
                   <TableCell dir="ltr" style={{ textAlign: "right" }}>{m.ct_ratio}</TableCell>
@@ -148,7 +149,7 @@ export default function MetersPage() {
                   <TableCell><Chip size="small" label={online ? "متصل" : "غير متصل"} color={online ? "success" : "default"} title={`الحد: ${CONNECTED_AFTER_SECONDS} ثانية`} /></TableCell>
                   {canManage && (
                     <TableCell>
-                      <Button size="small" onClick={() => { setStationSel(m.station_id); setDialog({ mode: "edit", row: m }); }}>تعديل</Button>
+                      <Button size="small" onClick={() => { setStationSel(m.station_id); setDialog({ mode: "edit", row: m }); }}>{i18nText("تعديل")}</Button>
                       {!m.is_feeder_meter && (
                         <Button size="small" color={m.subscription_id ? "warning" : "primary"}
                           onClick={() => { setStationSel(m.station_id); setDialog({ mode: "link", row: m }); }}>
@@ -160,7 +161,7 @@ export default function MetersPage() {
                 </TableRow>
               );
             })}
-            {!loading && rows.length === 0 && !error && <TableRow><TableCell colSpan={9}>لا توجد بيانات</TableCell></TableRow>}
+            {!loading && rows.length === 0 && !error && <TableRow><TableCell colSpan={9}>{i18nText("لا توجد بيانات")}</TableCell></TableRow>}
           </TableBody>
         </Table>
       </TableContainer>

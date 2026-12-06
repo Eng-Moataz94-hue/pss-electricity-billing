@@ -7,6 +7,7 @@ import {
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { colors } from "../design/tokens";
+import { i18nText } from "../i18n";
 
 export interface Option { value: string; label: string }
 
@@ -61,15 +62,15 @@ export function FormDialog(props: Props) {
 
   return (
     <Dialog open={props.open} onClose={() => !props.busy && props.onClose()} fullWidth maxWidth="sm">
-      <DialogTitle>{props.title}</DialogTitle>
+      <DialogTitle>{i18nText(props.title)}</DialogTitle>
       <DialogContent>
         {props.formError && <div role="alert" style={{ color: colors.danger, marginBottom: 8 }}>{props.formError}</div>}
         {props.fields.map((f) => {
           const err = props.fieldErrors?.[f.name];
           const common = {
-            label: f.label, fullWidth: true, margin: "dense" as const,
+            label: i18nText(f.label), fullWidth: true, margin: "dense" as const,
             required: f.required, disabled: f.disabled || props.busy,
-            error: !!err, helperText: err ?? f.helperText,
+            error: !!err, helperText: err ? i18nText(err) : f.helperText ? i18nText(f.helperText) : undefined,
           };
           if (f.type === "switch") {
             return (
@@ -82,7 +83,7 @@ export function FormDialog(props: Props) {
             const opts = f.options ?? options[f.name] ?? [];
             return (
               <TextField key={f.name} {...common} select value={(values[f.name] as string) ?? ""} onChange={(e) => set(f.name, e.target.value)}>
-                {opts.map((o) => <MenuItem key={o.value} value={o.value}>{o.label}</MenuItem>)}
+                {opts.map((o) => <MenuItem key={o.value} value={o.value}>{i18nText(o.label)}</MenuItem>)}
               </TextField>
             );
           }
@@ -98,10 +99,10 @@ export function FormDialog(props: Props) {
         })}
       </DialogContent>
       <DialogActions>
-        <Button onClick={props.onClose} disabled={props.busy}>إلغاء</Button>
+        <Button onClick={props.onClose} disabled={props.busy}>{i18nText("إلغاء")}</Button>
         <Button variant="contained" onClick={() => props.onSubmit(values)} disabled={props.busy}
           startIcon={props.busy ? <CircularProgress size={16} color="inherit" /> : undefined}>
-          {props.submitLabel ?? "حفظ"}
+          {i18nText(props.submitLabel ?? "حفظ")}
         </Button>
       </DialogActions>
     </Dialog>

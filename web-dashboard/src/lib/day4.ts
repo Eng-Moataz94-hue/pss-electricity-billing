@@ -1,3 +1,4 @@
+import { currentI18nLanguage } from "../i18n";
 // مساعدات اليوم 4: تنسيق الأرقام والتواريخ، واشتقاق القراءة السابقة كما يفعل الخادم.
 // المبالغ تبقى نصوصًا قادمة من الخادم؛ التنسيق يعمل على النص دون float. الخادم هو المرجع.
 export const INVOICE_STATUS: Record<string, string> = {
@@ -12,18 +13,38 @@ export function fmtAmount(v: string | number | null | undefined): string {
   const int = m[2].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   return `${m[1]}${int}${frac ? "." + frac : ""}`;
 }
-export const fmtRiyal = (v: string | number | null | undefined) => (v === null || v === undefined || v === "" ? "-" : `${fmtAmount(v)} ريال`);
+/** Sum decimal strings without introducing IEEE-754 floating-point artifacts. */
+export function sumDecimalStrings(values: Array<string | number | null | undefined>): string {
+  const parsed = values.map((value) => {
+    const raw = value === null || value === undefined ? "" : String(value).trim();
+    const match = /^(-?)(\d+)(?:\.(\d+))?$/.exec(raw);
+    return match ? { negative: match[1] === "-", integer: match[2], fraction: match[3] ?? "" } : null;
+  }).filter((item): item is { negative: boolean; integer: string; fraction: string } => item !== null);
+  const scale = Math.min(18, parsed.reduce((max, item) => Math.max(max, item.fraction.length), 0));
+  const factor = 10n ** BigInt(scale);
+  const total = parsed.reduce((sum, item) => {
+    const fraction = item.fraction.slice(0, scale).padEnd(scale, "0");
+    const magnitude = BigInt(item.integer) * factor + BigInt(fraction || "0");
+    return sum + (item.negative ? -magnitude : magnitude);
+  }, 0n);
+  const negative = total < 0n;
+  const magnitude = (negative ? -total : total).toString().padStart(scale + 1, "0");
+  const integer = scale ? magnitude.slice(0, -scale) : magnitude;
+  const fraction = scale ? magnitude.slice(-scale).replace(/0+$/, "") : "";
+  return (negative ? "-" : "") + integer + (fraction ? "." + fraction : "");
+}
+export const fmtRiyal = (v: string | number | null | undefined) => (v === null || v === undefined || v === "" ? "-" : `${fmtAmount(v)} ${currentI18nLanguage() === "ar" ? "ريال" : "YER"}`);
 export function fmtDateAden(iso: string | null | undefined): string {
   if (!iso) return "-";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "-";
-  return d.toLocaleDateString("en-GB", { timeZone: "Asia/Aden" });
+  return d.toLocaleDateString(currentI18nLanguage() === "ar" ? "ar-YE" : "en-GB", { timeZone: "Asia/Aden" });
 }
 export function fmtDateTimeAden(iso: string | null | undefined): string {
   if (!iso) return "-";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "-";
-  return d.toLocaleString("en-GB", { timeZone: "Asia/Aden", hour12: false });
+  return d.toLocaleString(currentI18nLanguage() === "ar" ? "ar-YE" : "en-GB", { timeZone: "Asia/Aden", hour12: false });
 }
 // "2026-11-30T12:00" (توقيت عدن) إلى ISO بإزاحة +03:00 للإرسال (التخزين UTC في الخادم).
 export function adenLocalToIso(local: string): string | undefined {

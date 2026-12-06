@@ -1,3 +1,4 @@
+import { i18nText } from "../i18n";
 // نماذج أولية لعناصر التوقيع (بوابة D4) — كلها ببيانات حية من القاعدة، SVG/CSS فقط.
 import { Paper, Typography } from "@mui/material";
 import { useEffect, useMemo, useState } from "react";
@@ -49,7 +50,7 @@ function NetworkTopology({ stations, areas, boxes, meters, alerts }: { stations:
     meters.filter((m) => m.station_id === s.station_id && !m.box_id).forEach((m) => nodes.push({ id: m.meter_id, label: m.meter_serial, depth: 1, color: meterColor(m) }));
   });
   return (
-    <svg viewBox={`0 0 640 ${nodes.length * 30 + 16}`} width="100%" role="img" aria-label="خريطة الشبكة">
+    <svg viewBox={`0 0 640 ${nodes.length * 30 + 16}`} width="100%" role="img" aria-label={i18nText("خريطة الشبكة")}>
       {nodes.map((n, i) => (
         <g key={n.id} transform={`translate(${600 - n.depth * 130}, ${i * 30 + 16})`}>
           {n.depth > 0 && <line x1={110} y1={-14} x2={130} y2={0} stroke={colors.border} />}
@@ -69,7 +70,7 @@ function SlabStackBar({ inv }: { inv: Invoice }) {
   let acc = 0;
   return (
     <div>
-      <svg viewBox="0 0 640 64" width="100%" role="img" aria-label="توزيع الشرائح">
+      <svg viewBox="0 0 640 64" width="100%" role="img" aria-label={i18nText("توزيع الشرائح")}>
         {slabs.map((s, i) => {
           const w = (Number(s.amount) / total) * 620;
           const x = 630 - acc - w; acc += w;
@@ -119,14 +120,14 @@ function MeterPulse({ meters, readings }: { meters: Meter[]; readings: Reading[]
 // 4) الخط الزمني للإنذار
 function AlertTimeline({ alerts }: { alerts: AlertRow[] }) {
   const a = alerts.find((x) => x.is_resolved) ?? alerts[0];
-  if (!a) return <Typography variant="body2">لا إنذارات</Typography>;
+  if (!a) return <Typography variant="body2">{i18nText("لا إنذارات")}</Typography>;
   const steps = [
     { t: a.created_at, label: "نشأ الإنذار", c: colors.danger },
     { t: a.created_at, label: "أُرسل إشعار داخلي", c: colors.info },
     { t: a.resolved_at, label: a.is_resolved ? "حُلّ الإنذار" : "لم يُحل بعد", c: a.is_resolved ? colors.success : colors.warningText },
   ];
   return (
-    <svg viewBox="0 0 640 120" width="100%" role="img" aria-label="خط زمني للإنذار">
+    <svg viewBox="0 0 640 120" width="100%" role="img" aria-label={i18nText("خط زمني للإنذار")}>
       <line x1={600} y1={18} x2={600} y2={102} stroke={colors.border} strokeWidth={2} />
       {steps.map((s, i) => (
         <g key={i} transform={`translate(600, ${18 + i * 42})`}>
@@ -148,7 +149,7 @@ function CollectionBar({ invoices, payments }: { invoices: Invoice[]; payments: 
   const wPaid = (paid / total) * 620, wOpen = (open / total) * 620;
   return (
     <div>
-      <svg viewBox="0 0 640 60" width="100%" role="img" aria-label="حالة التحصيل">
+      <svg viewBox="0 0 640 60" width="100%" role="img" aria-label={i18nText("حالة التحصيل")}>
         <rect x={630 - wPaid} y={10} width={wPaid} height={26} rx={4} fill={colors.success} />
         <rect x={630 - wPaid - wOpen} y={10} width={wOpen} height={26} rx={4} fill={colors.warning} />
         <text direction="ltr" unicode-bidi="plaintext" x={630 - wPaid / 2} y={27} textAnchor="middle" fontSize={11} fill="#fff">{`محصّل ${paid.toFixed(2)}`}</text>
@@ -171,29 +172,29 @@ export default function SignaturePrototypes() {
   const sampleInvoice = invoices?.find((i) => (i.slabs_breakdown ?? []).length > 0) ?? null;
   return (
     <div>
-      <Typography variant="h2" sx={{ mb: 2 }}>نماذج عناصر التوقيع — بيانات حية (بوابة D4)</Typography>
+      <Typography variant="h2" sx={{ mb: 2 }}>{i18nText("نماذج عناصر التوقيع — بيانات حية (بوابة D4)")}</Typography>
       {stations && areas && boxes && meters && alerts && (
-        <Section title="1) خريطة الشبكة" note="محطة ← مناطق ← صناديق ← عدادات؛ أخضر متصل، كهرمان صامت، أحمر عليه إنذار مفتوح.">
+        <Section title={i18nText("1) خريطة الشبكة")} note="محطة ← مناطق ← صناديق ← عدادات؛ أخضر متصل، كهرمان صامت، أحمر عليه إنذار مفتوح.">
           <NetworkTopology stations={stations} areas={areas} boxes={boxes} meters={meters} alerts={alerts} />
         </Section>
       )}
       {sampleInvoice && (
-        <Section title="2) شريط الشرائح في الفاتورة" note="كم من الاستهلاك وقع في كل شريحة وبأي مبلغ — يشرح سبب الإجمالي.">
+        <Section title={i18nText("2) شريط الشرائح في الفاتورة")} note="كم من الاستهلاك وقع في كل شريحة وبأي مبلغ — يشرح سبب الإجمالي.">
           <SlabStackBar inv={sampleInvoice} />
         </Section>
       )}
       {meters && readings && (
-        <Section title="3) نبض العداد" note="خط رفيع لآخر قراءات كل عداد يكشف الانتظام والانقطاع من النظرة الأولى.">
+        <Section title={i18nText("3) نبض العداد")} note="خط رفيع لآخر قراءات كل عداد يكشف الانتظام والانقطاع من النظرة الأولى.">
           <MeterPulse meters={meters} readings={readings} />
         </Section>
       )}
       {alerts && (
-        <Section title="4) الخط الزمني للإنذار" note="نشأ ← أُشعر ← حُلّ: قصة الإنذار في ثلاث لحظات بدل جدول جاف.">
+        <Section title={i18nText("4) الخط الزمني للإنذار")} note="نشأ ← أُشعر ← حُلّ: قصة الإنذار في ثلاث لحظات بدل جدول جاف.">
           <AlertTimeline alerts={alerts} />
         </Section>
       )}
       {invoices && payments && (
-        <Section title="5) شريط حالة التحصيل" note="مستحق مقابل محصّل في شريط واحد مضغوط.">
+        <Section title={i18nText("5) شريط حالة التحصيل")} note="مستحق مقابل محصّل في شريط واحد مضغوط.">
           <CollectionBar invoices={invoices} payments={payments} />
         </Section>
       )}

@@ -21,7 +21,7 @@
 
 * { box-sizing: border-box; }
 html { min-width: 320px; scroll-behavior: smooth; }
-body { margin: 0; min-width: 320px; min-height: 100vh; direction: rtl; background: var(--pss-bg); }
+body { margin: 0; min-width: 320px; min-height: 100vh; background: var(--pss-bg); }
 button, input { font: inherit; }
 a { color: inherit; }
 
@@ -384,3 +384,19 @@ a { color: inherit; }
 @media (max-width: 640px) {
   .report-chart-grid .MuiCardContent-root { padding: 14px; }
 }
+
+/* Language switch and bidirectional layout */
+.language-switch { min-width: 42px; height: 38px; padding: 0 11px; border: 1px solid #E4EBE7; border-radius: 11px; color: #31594B; background: #FFFFFF; font: 750 11px Inter, sans-serif; cursor: pointer; }
+.language-switch:hover { border-color: #83BDA8; background: #F2F8F4; }
+html[lang="en"] body { font-family: Inter, "Segoe UI", sans-serif; }
+html[lang="en"] .brand-subtitle { text-align: left; }
+html[dir="ltr"] .topbar-search input { padding: 0 13px 0 40px; }
+html[dir="ltr"] .topbar-search-icon { right: auto; left: 13px; }
+html[dir="ltr"] .search-result { text-align: left; }
+html[dir="ltr"] .sidebar-link.active { box-shadow: inset 3px 0 0 var(--pss-mint); }
+
+.login-form-side { position: relative; }
+.login-language-switch { position: absolute; inset-block-start: 22px; inset-inline-end: 24px; z-index: 2; }
+.receipt-book-status { display: inline-flex; align-items: center; justify-content: center; min-width: 76px; padding: 5px 10px; border-radius: 8px; font-size: 11px; font-weight: 750; }
+.receipt-book-status.active { color: #14734F; background: #E9F6EF; border: 1px solid #C9E9D6; }
+.receipt-book-status.exhausted { color: #98641E; background: #FFF5E4; border: 1px solid #F2DEB7; }

@@ -1,3 +1,4 @@
+import { i18nText } from "../i18n";
 // شاشة صناديق التوزيع (G): إنشاء وتعديل فقط — الجدول بلا عمود تعطيل ولا حذف (موثق في القرارات).
 import { Alert, Button, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from "@mui/material";
 import { useMemo, useState } from "react";
@@ -85,15 +86,15 @@ export default function BoxesPage() {
   return (
     <div>
       <div className="flex items-center justify-between mb-4">
-        <Typography variant="h5">صناديق التوزيع</Typography>
-        {canManage && <Button variant="contained" onClick={() => setDialog({ mode: "create" })}>إضافة صندوق</Button>}
+        <Typography variant="h5">{i18nText("صناديق التوزيع")}</Typography>
+        {canManage && <Button variant="contained" onClick={() => setDialog({ mode: "create" })}>{i18nText("إضافة صندوق")}</Button>}
       </div>
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       <TableContainer component={Paper}>
         <Table size="small">
           <TableHead><TableRow>
-            <TableCell>الرمز</TableCell><TableCell>المحطة</TableCell><TableCell>الحي</TableCell><TableCell>العنوان</TableCell><TableCell>نوع الكابل</TableCell>
-            {canManage && <TableCell>إجراءات</TableCell>}
+            <TableCell>{i18nText("الرمز")}</TableCell><TableCell>{i18nText("المحطة")}</TableCell><TableCell>{i18nText("الحي")}</TableCell><TableCell>{i18nText("العنوان")}</TableCell><TableCell>{i18nText("نوع الكابل")}</TableCell>
+            {canManage && <TableCell>{i18nText("إجراءات")}</TableCell>}
           </TableRow></TableHead>
           <TableBody>
             {rows.map((b) => (
@@ -103,10 +104,10 @@ export default function BoxesPage() {
                 <TableCell>{b.neighborhood}</TableCell>
                 <TableCell>{b.street_address}</TableCell>
                 <TableCell dir="ltr" style={{ textAlign: "right" }}>{b.cable_type}</TableCell>
-                {canManage && <TableCell><Button size="small" onClick={() => setDialog({ mode: "edit", row: b })}>تعديل</Button></TableCell>}
+                {canManage && <TableCell><Button size="small" onClick={() => setDialog({ mode: "edit", row: b })}>{i18nText("تعديل")}</Button></TableCell>}
               </TableRow>
             ))}
-            {!loading && rows.length === 0 && !error && <TableRow><TableCell colSpan={6}>لا توجد بيانات</TableCell></TableRow>}
+            {!loading && rows.length === 0 && !error && <TableRow><TableCell colSpan={6}>{i18nText("لا توجد بيانات")}</TableCell></TableRow>}
           </TableBody>
         </Table>
       </TableContainer>

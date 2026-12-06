@@ -1,3 +1,4 @@
+import { i18nText } from "../i18n";
 // شاشة فترات الفوترة (3-E): إنشاء وفتح/إغلاق بتأكيد. لا تداخل يُتحقق منه في الواجهة؛ الخادم مرجع الرفض.
 import { Alert, Button, Chip, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from "@mui/material";
 import { useState } from "react";
@@ -69,16 +70,16 @@ export default function PeriodsPage() {
   return (
     <div>
       <div className="flex items-center justify-between mb-4">
-        <Typography variant="h5">فترات الفوترة</Typography>
-        {canManage && <Button variant="contained" onClick={() => setDialog({ mode: "create" })}>إضافة فترة</Button>}
+        <Typography variant="h5">{i18nText("فترات الفوترة")}</Typography>
+        {canManage && <Button variant="contained" onClick={() => setDialog({ mode: "create" })}>{i18nText("إضافة فترة")}</Button>}
       </div>
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       <TableContainer component={Paper}>
         <Table size="small">
           <TableHead><TableRow>
-            <TableCell>الكود</TableCell><TableCell>الاسم</TableCell><TableCell>السنة</TableCell><TableCell>الرقم</TableCell>
-            <TableCell>من</TableCell><TableCell>إلى</TableCell><TableCell>الأيام</TableCell><TableCell>الحالة</TableCell>
-            {canManage && <TableCell>إجراءات</TableCell>}
+            <TableCell>{i18nText("الكود")}</TableCell><TableCell>{i18nText("الاسم")}</TableCell><TableCell>{i18nText("السنة")}</TableCell><TableCell>{i18nText("الرقم")}</TableCell>
+            <TableCell>{i18nText("من")}</TableCell><TableCell>{i18nText("إلى")}</TableCell><TableCell>{i18nText("الأيام")}</TableCell><TableCell>{i18nText("الحالة")}</TableCell>
+            {canManage && <TableCell>{i18nText("إجراءات")}</TableCell>}
           </TableRow></TableHead>
           <TableBody>
             {rows.map((p) => (
@@ -100,7 +101,7 @@ export default function PeriodsPage() {
                 )}
               </TableRow>
             ))}
-            {!loading && rows.length === 0 && !error && <TableRow><TableCell colSpan={9}>لا توجد بيانات</TableCell></TableRow>}
+            {!loading && rows.length === 0 && !error && <TableRow><TableCell colSpan={9}>{i18nText("لا توجد بيانات")}</TableCell></TableRow>}
           </TableBody>
         </Table>
       </TableContainer>

@@ -1,10 +1,11 @@
+import { i18nText } from "../i18n";
 // شاشة القراءة اليدوية (4-B): بحث عداد، عرض السابقة وCT قبل الحفظ، ونتيجة الخادم بعد الحفظ.
 import { Alert, Autocomplete, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from "@mui/material";
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "../auth";
 import { Notifier, type Notice } from "../components/Notifier";
 import { api, hasPermission } from "../lib/api";
-import { adenLocalToIso, derivePrevious, fmtAmount, fmtDateTimeAden, periodForInstant, previewConsumption, type PeriodLite, type ReadingLite } from "../lib/day4";
+import { adenLocalToIso, derivePrevious, fmtAmount, fmtDateTimeAden, periodForInstant, previewConsumption, sumDecimalStrings, type PeriodLite, type ReadingLite } from "../lib/day4";
 import { mapServerError } from "../lib/errors";
 import { POLL_MS, useResourceList } from "../lib/useResourceList";
 import { downloadCsv } from "../lib/csv";
@@ -46,7 +47,7 @@ export default function ReadingsPage() {
   const mqttCount = readings.rows.filter((reading) => reading.reading_source === "mqtt").length;
   const manualCount = readings.rows.filter((reading) => reading.reading_source === "manual").length;
   const exceptionalCount = readings.rows.filter((reading) => !!reading.is_exceptional).length;
-  const loadedConsumption = readings.rows.reduce((sum, reading) => sum + (Number(reading.consumed_kwh) || 0), 0);
+  const loadedConsumption = sumDecimalStrings(readings.rows.map((reading) => reading.consumed_kwh));
 
   function reset() { setMeter(null); setCurrent(""); setWhen(""); setErr(""); setResult(null); }
 
@@ -68,24 +69,24 @@ export default function ReadingsPage() {
   return (
     <div>
       <div className="page-heading">
-        <div><h1>سجل القراءات</h1><div className="page-subtitle">متابعة القراءات الآلية واليدوية ومراجعة الاستهلاك والقراءات الاستثنائية.</div></div>
+        <div><h1>{i18nText("سجل القراءات")}</h1><div className="page-subtitle">{i18nText("متابعة القراءات الآلية واليدوية ومراجعة الاستهلاك والقراءات الاستثنائية.")}</div></div>
         <div className="page-actions">
-          <Button variant="outlined" onClick={() => downloadCsv("readings.csv", ["العداد","السابقة","الحالية","CT","المستهلك","المصدر","استثنائية","التاريخ"], readings.rows.map((r) => [meterLabel[r.meter_id], r.previous_reading_kwh, r.current_reading_kwh, r.ct_ratio_applied, r.consumed_kwh, r.reading_source, r.is_exceptional ? "نعم" : "لا", r.recorded_at]))}>تصدير CSV</Button>
-          {canEnter && <Button variant="contained" onClick={() => { reset(); setOpen(true); }}>إدخال قراءة يدوية</Button>}
+          <Button variant="outlined" onClick={() => downloadCsv("readings.csv", ["العداد","السابقة","الحالية","CT","المستهلك","المصدر","استثنائية","التاريخ"], readings.rows.map((r) => [meterLabel[r.meter_id], r.previous_reading_kwh, r.current_reading_kwh, r.ct_ratio_applied, r.consumed_kwh, r.reading_source, r.is_exceptional ? "نعم" : "لا", r.recorded_at]))}>{i18nText("تصدير CSV")}</Button>
+          {canEnter && <Button variant="contained" onClick={() => { reset(); setOpen(true); }}>{i18nText("إدخال قراءة يدوية")}</Button>}
         </div>
       </div>
       <div className="module-metrics">
-        <article className="module-metric"><span className="module-metric-label">القراءات المحمّلة</span><strong>{readings.rows.length}</strong><span className="module-metric-note">حتى 200 سجل في هذا العرض</span></article>
-        <article className="module-metric"><span className="module-metric-label">استهلاك السجلات</span><strong>{fmtAmount(loadedConsumption.toString())} <small>kWh</small></strong><span className="module-metric-note">مجموع الاستهلاك المعروض</span></article>
-        <article className="module-metric"><span className="module-metric-label">قراءات MQTT</span><strong>{mqttCount}</strong><span className="module-metric-note">استقبال آلي / محاكاة</span></article>
-        <article className="module-metric"><span className="module-metric-label">يدوية / استثنائية</span><strong>{manualCount} / {exceptionalCount}</strong><span className="module-metric-note">سجلات تتطلب مراجعة عند الحاجة</span></article>
+        <article className="module-metric"><span className="module-metric-label">{i18nText("القراءات المحمّلة")}</span><strong>{readings.rows.length}</strong><span className="module-metric-note">{i18nText("حتى 200 سجل في هذا العرض")}</span></article>
+        <article className="module-metric"><span className="module-metric-label">{i18nText("استهلاك السجلات")}</span><strong>{fmtAmount(loadedConsumption)} <small>kWh</small></strong><span className="module-metric-note">{i18nText("مجموع الاستهلاك المعروض")}</span></article>
+        <article className="module-metric"><span className="module-metric-label">{i18nText("قراءات MQTT")}</span><strong>{mqttCount}</strong><span className="module-metric-note">{i18nText("استقبال آلي / محاكاة")}</span></article>
+        <article className="module-metric"><span className="module-metric-label">{i18nText("يدوية / استثنائية")}</span><strong>{manualCount} / {exceptionalCount}</strong><span className="module-metric-note">{i18nText("سجلات تتطلب مراجعة عند الحاجة")}</span></article>
       </div>
       {readings.error && <Alert severity="error" sx={{ mb: 2 }}>{readings.error}</Alert>}
       <TableContainer component={Paper}>
         <Table size="small">
           <TableHead><TableRow>
-            <TableCell>العداد</TableCell><TableCell>السابقة</TableCell><TableCell>الحالية</TableCell><TableCell>CT</TableCell>
-            <TableCell>المستهلك kWh</TableCell><TableCell>المصدر</TableCell><TableCell>استثنائية</TableCell><TableCell>التاريخ (عدن)</TableCell>
+            <TableCell>{i18nText("العداد")}</TableCell><TableCell>{i18nText("السابقة")}</TableCell><TableCell>{i18nText("الحالية")}</TableCell><TableCell>CT</TableCell>
+            <TableCell>{i18nText("المستهلك kWh")}</TableCell><TableCell>{i18nText("المصدر")}</TableCell><TableCell>{i18nText("استثنائية")}</TableCell><TableCell>{i18nText("التاريخ (عدن)")}</TableCell>
           </TableRow></TableHead>
           <TableBody>
             {readings.rows.map((r) => (
@@ -95,53 +96,53 @@ export default function ReadingsPage() {
                 <TableCell dir="ltr" style={{ textAlign: "right" }}>{fmtAmount(r.current_reading_kwh)}</TableCell>
                 <TableCell dir="ltr" style={{ textAlign: "right" }}>{fmtAmount(r.ct_ratio_applied)}</TableCell>
                 <TableCell dir="ltr" style={{ textAlign: "right" }}>{fmtAmount(r.consumed_kwh)}</TableCell>
-                <TableCell>{r.reading_source === "manual" ? "يدوي" : r.reading_source}</TableCell>
-                <TableCell>{r.is_exceptional ? <Chip size="small" color="warning" label="استثنائية" /> : "-"}</TableCell>
+                <TableCell>{i18nText(r.reading_source === "manual" ? "يدوي" : r.reading_source)}</TableCell>
+                <TableCell>{r.is_exceptional ? <Chip size="small" color="warning" label={i18nText("استثنائية")} /> : "-"}</TableCell>
                 <TableCell dir="ltr" style={{ textAlign: "right" }}>{fmtDateTimeAden(r.recorded_at)}</TableCell>
               </TableRow>
             ))}
-            {!readings.loading && readings.rows.length === 0 && <TableRow><TableCell colSpan={8}>لا توجد قراءات</TableCell></TableRow>}
+            {!readings.loading && readings.rows.length === 0 && <TableRow><TableCell colSpan={8}>{i18nText("لا توجد قراءات")}</TableCell></TableRow>}
           </TableBody>
         </Table>
       </TableContainer>
 
       <Dialog open={open} onClose={() => !busy && setOpen(false)} fullWidth maxWidth="sm">
-        <DialogTitle>إدخال قراءة يدوية</DialogTitle>
+        <DialogTitle>{i18nText("إدخال قراءة يدوية")}</DialogTitle>
         <DialogContent>
           {err && <div role="alert" style={{ color: colors.danger, marginBottom: 8 }}>{err}</div>}
           {!result && (<>
             <Autocomplete options={meters.rows.filter((m) => !m.is_feeder_meter)} value={meter} onChange={(_, v) => setMeter(v)}
               getOptionLabel={(m) => m.meter_serial} isOptionEqualToValue={(a, b) => a.meter_id === b.meter_id}
-              renderInput={(p) => <TextField {...p} margin="dense" label="العداد (ابحث بالرقم التسلسلي)" required />} />
+              renderInput={(p) => <TextField {...p} margin="dense" label={i18nText("العداد (ابحث بالرقم التسلسلي)")} required />} />
             {meter && prev !== null && (
               <Alert severity="info" sx={{ my: 1 }}>
-                <span dir="ltr">القراءة السابقة: <b>{fmtAmount(prev)}</b> kWh | نسبة CT المطبّقة: <b>{fmtAmount(meter.ct_ratio)}</b></span>
+                <span dir="ltr">{i18nText("القراءة السابقة:")} <b>{fmtAmount(prev)}</b> {i18nText("kWh | نسبة CT المطبّقة:")} <b>{fmtAmount(meter.ct_ratio)}</b></span>
               </Alert>
             )}
-            <TextField fullWidth margin="dense" label="القراءة الحالية (تراكمية kWh)" required value={current}
+            <TextField fullWidth margin="dense" label={i18nText("القراءة الحالية (تراكمية kWh)")} required value={current}
               onChange={(e) => setCurrent(e.target.value)} inputProps={{ inputMode: "decimal", dir: "ltr", style: { textAlign: "left" } }} />
-            <TextField fullWidth margin="dense" type="datetime-local" label="تاريخ القراءة (توقيت عدن، اختياري: الافتراضي الآن)"
+            <TextField fullWidth margin="dense" type="datetime-local" label={i18nText("تاريخ القراءة (توقيت عدن، اختياري: الافتراضي الآن)")}
               InputLabelProps={{ shrink: true }} value={when} onChange={(e) => setWhen(e.target.value)} />
             {meter && (period
-              ? <Alert severity="success" sx={{ mt: 1 }}>الفترة المفتوحة التي ستُسجَّل عليها: <b dir="ltr">{period.period_code}</b></Alert>
-              : <Alert severity="warning" sx={{ mt: 1 }}>لا توجد فترة مفتوحة تغطي هذا التاريخ؛ سيرفض الخادم القراءة.</Alert>)}
-            {below && <Alert severity="warning" sx={{ mt: 1 }}>تحذير: القراءة أقل من السابقة. سيعلّمها الخادم استثنائية باستهلاك صفر.</Alert>}
+              ? <Alert severity="success" sx={{ mt: 1 }}>{i18nText("الفترة المفتوحة التي ستُسجَّل عليها:")} <b dir="ltr">{period.period_code}</b></Alert>
+              : <Alert severity="warning" sx={{ mt: 1 }}>{i18nText("لا توجد فترة مفتوحة تغطي هذا التاريخ؛ سيرفض الخادم القراءة.")}</Alert>)}
+            {below && <Alert severity="warning" sx={{ mt: 1 }}>{i18nText("تحذير: القراءة أقل من السابقة. سيعلّمها الخادم استثنائية باستهلاك صفر.")}</Alert>}
             {preview && !below && <Typography sx={{ mt: 1 }} dir="ltr">Preview consumption: {fmtAmount(preview.consumed)} kWh</Typography>}
           </>)}
           {result && (
             <div>
               <Alert severity={result.is_exceptional ? "warning" : "success"} sx={{ mb: 1 }}>
-                {result.is_exceptional ? "حُفظت كقراءة استثنائية (الاستهلاك صفر)" : "حُفظت القراءة"}
+                {i18nText(result.is_exceptional ? "حُفظت كقراءة استثنائية (الاستهلاك صفر)" : "حُفظت القراءة")}
               </Alert>
-              <Typography dir="ltr">الاستهلاك المحسوب (الخادم): <b>{fmtAmount(result.consumed_kwh)}</b> kWh</Typography>
+              <Typography dir="ltr">{i18nText("الاستهلاك المحسوب (الخادم):")} <b>{fmtAmount(result.consumed_kwh)}</b> kWh</Typography>
               <Typography dir="ltr">السابقة {fmtAmount(result.previous_reading_kwh)} → الحالية {fmtAmount(result.current_reading_kwh)} × CT {fmtAmount(result.ct_ratio_applied)}</Typography>
-              {result.is_exceptional && <Typography>السبب: {result.exception_reason}</Typography>}
+              {result.is_exceptional && <Typography>السبب: {i18nText(result.exception_reason ?? "")}</Typography>}
             </div>
           )}
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setOpen(false)} disabled={busy}>{result ? "إغلاق" : "إلغاء"}</Button>
-          {!result && <Button variant="contained" onClick={() => void save()} disabled={busy || !meter || current === ""}>حفظ</Button>}
+          {!result && <Button variant="contained" onClick={() => void save()} disabled={busy || !meter || current === ""}>{i18nText("حفظ")}</Button>}
         </DialogActions>
       </Dialog>
       <Notifier notice={notice} onClose={() => setNotice(null)} />

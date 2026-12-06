@@ -1,3 +1,4 @@
+import { i18nText } from "../i18n";
 // شاشة المشتركين (3-B): بحث خادمي + إنشاء وتعديل بلا حذف، ورسائل عربية للتكرار.
 import { Alert, Button, Chip, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from "@mui/material";
 import { useState } from "react";
@@ -76,21 +77,21 @@ export default function SubscribersPage() {
   return (
     <div>
       <div className="flex items-center justify-between mb-4">
-        <Typography variant="h5">المشتركون</Typography>
-        <Button variant="outlined" onClick={() => downloadCsv("subscribers.csv", ["الكود","الاسم","الجوال","الهوية","الإشغال"], rows.map((r) => [r.subscriber_code, r.full_name, r.primary_mobile, r.national_id_or_cr, r.occupancy_type]))}>تصدير CSV</Button>{canManage && <Button variant="contained" onClick={() => setDialog({ mode: "create" })}>إضافة مشترك</Button>}
+        <Typography variant="h5">{i18nText("المشتركون")}</Typography>
+        <Button variant="outlined" onClick={() => downloadCsv("subscribers.csv", ["الكود","الاسم","الجوال","الهوية","الإشغال"], rows.map((r) => [r.subscriber_code, r.full_name, r.primary_mobile, r.national_id_or_cr, r.occupancy_type]))}>{i18nText("تصدير CSV")}</Button>{canManage && <Button variant="contained" onClick={() => setDialog({ mode: "create" })}>{i18nText("إضافة مشترك")}</Button>}
       </div>
       <div className="flex gap-2 mb-3">
-        <TextField size="small" label="بحث (اسم / كود / جوال)" value={search} onChange={(e) => setSearch(e.target.value)}
+        <TextField size="small" label={i18nText("بحث (اسم / كود / جوال)")} value={search} onChange={(e) => setSearch(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && setQuery(search)} />
-        <Button variant="outlined" onClick={() => setQuery(search)}>بحث</Button>
-        {query && <Button onClick={() => { setSearch(""); setQuery(""); }}>مسح</Button>}
+        <Button variant="outlined" onClick={() => setQuery(search)}>{i18nText("بحث")}</Button>
+        {query && <Button onClick={() => { setSearch(""); setQuery(""); }}>{i18nText("مسح")}</Button>}
       </div>
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       <TableContainer component={Paper}>
         <Table size="small">
           <TableHead><TableRow>
-            <TableCell>الكود</TableCell><TableCell>الاسم</TableCell><TableCell>الجوال</TableCell><TableCell>الهوية</TableCell><TableCell>نوع الإشغال</TableCell>
-            {canManage && <TableCell>إجراءات</TableCell>}
+            <TableCell>{i18nText("الكود")}</TableCell><TableCell>{i18nText("الاسم")}</TableCell><TableCell>{i18nText("الجوال")}</TableCell><TableCell>{i18nText("الهوية")}</TableCell><TableCell>{i18nText("نوع الإشغال")}</TableCell>
+            {canManage && <TableCell>{i18nText("إجراءات")}</TableCell>}
           </TableRow></TableHead>
           <TableBody>
             {rows.map((s) => (
@@ -100,10 +101,10 @@ export default function SubscribersPage() {
                 <TableCell dir="ltr" style={{ textAlign: "right" }}>{s.primary_mobile}</TableCell>
                 <TableCell dir="ltr" style={{ textAlign: "right" }}>{s.national_id_or_cr ?? "-"}</TableCell>
                 <TableCell>{s.occupancy_type ? <Chip size="small" label={OCC_LABEL[s.occupancy_type] ?? s.occupancy_type} /> : "-"}</TableCell>
-                {canManage && <TableCell><Button size="small" onClick={() => setDialog({ mode: "edit", row: s })}>تعديل</Button></TableCell>}
+                {canManage && <TableCell><Button size="small" onClick={() => setDialog({ mode: "edit", row: s })}>{i18nText("تعديل")}</Button></TableCell>}
               </TableRow>
             ))}
-            {!loading && rows.length === 0 && !error && <TableRow><TableCell colSpan={6}>لا توجد بيانات</TableCell></TableRow>}
+            {!loading && rows.length === 0 && !error && <TableRow><TableCell colSpan={6}>{i18nText("لا توجد بيانات")}</TableCell></TableRow>}
           </TableBody>
         </Table>
       </TableContainer>

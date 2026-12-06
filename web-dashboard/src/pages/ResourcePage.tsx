@@ -7,13 +7,14 @@ import { useAuth } from "../auth";
 import { api, hasPermission } from "../lib/api";
 import { formatDate, formatMoney } from "../lib/format";
 import { buildBody, missingRequired, type Column, type Field, type ResourceConfig, type Row } from "../resources";
+import { i18nText } from "../i18n";
 
 function cell(row: Row, col: Column): string {
   const v = row[col.key];
   if (col.kind === "money") return formatMoney(v as string);
   if (col.kind === "date") return formatDate(v as string);
-  if (col.kind === "bool") return v ? "نعم" : "لا";
-  return v === null || v === undefined || v === "" ? "-" : String(v);
+  if (col.kind === "bool") return i18nText(v ? "نعم" : "لا");
+  return v === null || v === undefined || v === "" ? "-" : i18nText(String(v));
 }
 
 interface FormTarget { title: string; path: string; fields: Field[] }
@@ -49,15 +50,15 @@ export default function ResourcePage({ config }: { config: ResourceConfig }) {
   return (
     <div>
       <div className="flex items-center justify-between mb-4">
-        <Typography variant="h5">{config.title}</Typography>
-        {create && <Button variant="contained" onClick={() => open({ title: create.label, path: create.path, fields: create.fields })}>{create.label}</Button>}
+        <Typography variant="h5">{i18nText(config.title)}</Typography>
+        {create && <Button variant="contained" onClick={() => open({ title: create.label, path: create.path, fields: create.fields })}>{i18nText(create.label)}</Button>}
       </div>
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       <TableContainer component={Paper}>
         <Table size="small">
           <TableHead><TableRow>
-            {config.columns.map((c) => <TableCell key={c.key}>{c.label}</TableCell>)}
-            {config.actions && <TableCell>إجراءات</TableCell>}
+            {config.columns.map((c) => <TableCell key={c.key}>{i18nText(c.label)}</TableCell>)}
+            {config.actions && <TableCell>{i18nText("إجراءات")}</TableCell>}
           </TableRow></TableHead>
           <TableBody>
             {rows.map((row) => (
@@ -66,31 +67,31 @@ export default function ResourcePage({ config }: { config: ResourceConfig }) {
                 {config.actions && (
                   <TableCell>
                     {config.actions.filter((a) => hasPermission(me, a.permission) && (!a.show || a.show(row))).map((a) => (
-                      <Button key={a.label} size="small" onClick={() => open({ title: a.label, path: a.path(row), fields: a.fields ?? [] })}>{a.label}</Button>
+                      <Button key={i18nText(a.label)} size="small" onClick={() => open({ title: a.label, path: a.path(row), fields: a.fields ?? [] })}>{a.label}</Button>
                     ))}
                   </TableCell>
                 )}
               </TableRow>
             ))}
             {!loading && rows.length === 0 && !error && (
-              <TableRow><TableCell colSpan={config.columns.length + 1}>لا توجد بيانات</TableCell></TableRow>
+              <TableRow><TableCell colSpan={config.columns.length + 1}>{i18nText("لا توجد بيانات")}</TableCell></TableRow>
             )}
           </TableBody>
         </Table>
       </TableContainer>
       <Dialog open={!!form} onClose={() => setForm(null)} fullWidth maxWidth="sm">
-        <DialogTitle>{form?.title}</DialogTitle>
+        <DialogTitle>{i18nText(form?.title ?? "")}</DialogTitle>
         <DialogContent>
           {formError && <Alert severity="error" sx={{ mb: 1 }}>{formError}</Alert>}
           {form?.fields.map((f) => (
             <TextField key={f.name} label={f.label} type={f.type === "number" ? "number" : "text"} fullWidth margin="dense"
               value={values[f.name] ?? ""} onChange={(e) => setValues({ ...values, [f.name]: e.target.value })} required={f.required} />
           ))}
-          {form && form.fields.length === 0 && <Typography>تأكيد الإجراء؟</Typography>}
+          {form && form.fields.length === 0 && <Typography>{i18nText("تأكيد الإجراء؟")}</Typography>}
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setForm(null)}>إلغاء</Button>
-          <Button variant="contained" onClick={submit}>تأكيد</Button>
+          <Button onClick={() => setForm(null)}>{i18nText("إلغاء")}</Button>
+          <Button variant="contained" onClick={submit}>{i18nText("تأكيد")}</Button>
         </DialogActions>
       </Dialog>
     </div>

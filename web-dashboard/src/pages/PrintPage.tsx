@@ -1,3 +1,4 @@
+import { i18nText } from "../i18n";
 // عرض الطباعة (4-E): فاتورة وسند قبض. @media print في index.css؛ بلا مكتبة جديدة.
 import { Button, Typography } from "@mui/material";
 import { useEffect, useState } from "react";
@@ -15,7 +16,7 @@ interface Period { period_id: string; period_code: string }
 function Header({ title }: { title: string }) {
   return (
     <div style={{ borderBottom: "2px solid #000", marginBottom: 12, paddingBottom: 8 }}>
-      <Typography variant="h5">شركة الكهرباء - فرع إب (PSS)</Typography>
+      <Typography variant="h5">{i18nText("شركة الكهرباء - فرع إب (PSS)")}</Typography>
       <Typography variant="h6">{title}</Typography>
     </div>
   );
@@ -52,11 +53,11 @@ export default function PrintPage({ kind, id }: { kind: "invoice" | "receipt"; i
   }, [kind, id]);
 
   if (err) return <Typography sx={{ p: 4 }} color="error">{err}</Typography>;
-  if (!inv) return <Typography sx={{ p: 4 }}>جارٍ التحميل...</Typography>;
+  if (!inv) return <Typography sx={{ p: 4 }}>{i18nText("جارٍ التحميل...")}</Typography>;
   const field = (l: string, v: string | undefined | null) => <div><b>{l}:</b> <span dir="ltr" style={{ fontVariantNumeric: "tabular-nums" }}>{v ?? "-"}</span></div>;
   return (
     <div className="print-sheet" dir="rtl" style={{ maxWidth: 800, margin: "0 auto", padding: 24 }}>
-      <div className="no-print" style={{ marginBottom: 12 }}><Button variant="contained" onClick={() => window.print()}>طباعة / حفظ PDF</Button></div>
+      <div className="no-print" style={{ marginBottom: 12 }}><Button variant="contained" onClick={() => window.print()}>{i18nText("طباعة / حفظ PDF")}</Button></div>
       <Header title={kind === "invoice" ? "فاتورة استهلاك كهرباء" : "سند قبض نقدي"} />
       {kind === "invoice" ? (<>
         {field("رقم الفاتورة", inv.invoice_number)}
@@ -71,23 +72,23 @@ export default function PrintPage({ kind, id }: { kind: "invoice" | "receipt"; i
         {field("طريقة الدفع", "نقدي")}
       </>)}
       <hr />
-      <div><b>المشترك:</b> {subscriber?.full_name} <span dir="ltr">({subscriber?.subscriber_code})</span></div>
+      <div><b>{i18nText("المشترك:")}</b> {subscriber?.full_name} <span dir="ltr">({subscriber?.subscriber_code})</span></div>
       {field("رقم الاشتراك", sub?.account_number)}
       {field("العداد", meter?.meter_serial)}
       {field("نسبة CT", meter?.ct_ratio)}
       {field("الاستهلاك kWh", inv.consumed_kwh)}
       <hr />
       {kind === "invoice" ? <InvoiceBreakdown inv={inv} /> : (<>
-        <Typography variant="h6">المبلغ المستلم: <span dir="ltr">{fmtRiyal(pay?.amount_paid)}</span></Typography>
-        {pay?.allocated_amount && <div>المخصَّص للفاتورة: <span dir="ltr">{fmtRiyal(pay.allocated_amount)}</span></div>}
-        {pay?.overpayment_credit && <div>رصيد زائد: <span dir="ltr">{fmtRiyal(pay.overpayment_credit)}</span></div>}
-        <div>إجمالي الفاتورة: <span dir="ltr">{fmtRiyal(inv.total_amount)}</span></div>
+        <Typography variant="h6">{i18nText("المبلغ المستلم:")} <span dir="ltr">{fmtRiyal(pay?.amount_paid)}</span></Typography>
+        {pay?.allocated_amount && <div>{i18nText("المخصَّص للفاتورة:")} <span dir="ltr">{fmtRiyal(pay.allocated_amount)}</span></div>}
+        {pay?.overpayment_credit && <div>{i18nText("رصيد زائد:")} <span dir="ltr">{fmtRiyal(pay.overpayment_credit)}</span></div>}
+        <div>{i18nText("إجمالي الفاتورة:")} <span dir="ltr">{fmtRiyal(inv.total_amount)}</span></div>
         {pay?.sender_name && <div>الدافع: {pay.sender_name}</div>}
         <div dir="ltr" style={{ fontSize: 11, wordBreak: "break-all" }}>chain: {pay?.tamper_chain_hash}</div>
       </>)}
       <hr />
       <div dir="ltr" style={{ fontFamily: "monospace", fontSize: 18, letterSpacing: 2, textAlign: "center" }}>*{inv.barcode}*</div>
-      <div style={{ marginTop: 32, display: "flex", justifyContent: "space-between" }}><span>توقيع المحاسب: ____________</span><span>ختم الشركة</span></div>
+      <div style={{ marginTop: 32, display: "flex", justifyContent: "space-between" }}><span>{i18nText("توقيع المحاسب: ____________")}</span><span>{i18nText("ختم الشركة")}</span></div>
     </div>
   );
 }

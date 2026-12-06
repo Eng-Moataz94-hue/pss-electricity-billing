@@ -1,3 +1,4 @@
+import { i18nText } from "../i18n";
 // شاشة المحطات (E): إنشاء وتعديل وتغيير حالة. لا حذف.
 import { Alert, Button, Chip, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from "@mui/material";
 import { useState } from "react";
@@ -73,15 +74,15 @@ export default function StationsPage() {
   return (
     <div>
       <div className="flex items-center justify-between mb-4">
-        <Typography variant="h5">المحطات</Typography>
-        {canManage && <Button variant="contained" onClick={() => setDialog({ mode: "create" })}>إضافة محطة</Button>}
+        <Typography variant="h5">{i18nText("المحطات")}</Typography>
+        {canManage && <Button variant="contained" onClick={() => setDialog({ mode: "create" })}>{i18nText("إضافة محطة")}</Button>}
       </div>
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       <TableContainer component={Paper}>
         <Table size="small">
           <TableHead><TableRow>
-            <TableCell>الرمز</TableCell><TableCell>الاسم</TableCell><TableCell>المدينة</TableCell><TableCell>الحالة</TableCell>
-            {canManage && <TableCell>إجراءات</TableCell>}
+            <TableCell>{i18nText("الرمز")}</TableCell><TableCell>{i18nText("الاسم")}</TableCell><TableCell>{i18nText("المدينة")}</TableCell><TableCell>{i18nText("الحالة")}</TableCell>
+            {canManage && <TableCell>{i18nText("إجراءات")}</TableCell>}
           </TableRow></TableHead>
           <TableBody>
             {rows.map((s) => (
@@ -92,7 +93,7 @@ export default function StationsPage() {
                 <TableCell><Chip size="small" label={s.access_status === "active" ? "فعّالة" : "معلّقة"} color={s.access_status === "active" ? "success" : "default"} /></TableCell>
                 {canManage && (
                   <TableCell>
-                    <Button size="small" onClick={() => setDialog({ mode: "edit", row: s })}>تعديل</Button>
+                    <Button size="small" onClick={() => setDialog({ mode: "edit", row: s })}>{i18nText("تعديل")}</Button>
                     <Button size="small" color={s.access_status === "active" ? "warning" : "success"}
                       onClick={() => setDialog({ mode: "status", row: s })}>
                       {s.access_status === "active" ? "إيقاف" : "تفعيل"}
@@ -101,7 +102,7 @@ export default function StationsPage() {
                 )}
               </TableRow>
             ))}
-            {!loading && rows.length === 0 && !error && <TableRow><TableCell colSpan={5}>لا توجد بيانات</TableCell></TableRow>}
+            {!loading && rows.length === 0 && !error && <TableRow><TableCell colSpan={5}>{i18nText("لا توجد بيانات")}</TableCell></TableRow>}
           </TableBody>
         </Table>
       </TableContainer>

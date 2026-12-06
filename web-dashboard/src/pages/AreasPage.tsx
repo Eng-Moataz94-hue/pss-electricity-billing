@@ -1,3 +1,4 @@
+import { i18nText } from "../i18n";
 // شاشة المناطق (F): إنشاء (مع منطقة أب اختيارية من نفس المحطة) وتعديل الاسم والحالة. لا حذف.
 import { Alert, Button, Chip, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from "@mui/material";
 import { useMemo, useState } from "react";
@@ -69,15 +70,15 @@ export default function AreasPage() {
   return (
     <div>
       <div className="flex items-center justify-between mb-4">
-        <Typography variant="h5">المناطق</Typography>
-        {canManage && <Button variant="contained" onClick={() => setDialog({ mode: "create" })}>إضافة منطقة</Button>}
+        <Typography variant="h5">{i18nText("المناطق")}</Typography>
+        {canManage && <Button variant="contained" onClick={() => setDialog({ mode: "create" })}>{i18nText("إضافة منطقة")}</Button>}
       </div>
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       <TableContainer component={Paper}>
         <Table size="small">
           <TableHead><TableRow>
-            <TableCell>الرمز</TableCell><TableCell>الاسم</TableCell><TableCell>المحطة</TableCell><TableCell>الأب</TableCell><TableCell>فعّالة</TableCell>
-            {canManage && <TableCell>إجراءات</TableCell>}
+            <TableCell>{i18nText("الرمز")}</TableCell><TableCell>{i18nText("الاسم")}</TableCell><TableCell>{i18nText("المحطة")}</TableCell><TableCell>{i18nText("الأب")}</TableCell><TableCell>{i18nText("فعّالة")}</TableCell>
+            {canManage && <TableCell>{i18nText("إجراءات")}</TableCell>}
           </TableRow></TableHead>
           <TableBody>
             {rows.map((a) => (
@@ -87,10 +88,10 @@ export default function AreasPage() {
                 <TableCell>{stationName[a.station_id] ?? "-"}</TableCell>
                 <TableCell>{a.parent_area_id ? areaName[a.parent_area_id] ?? "-" : "-"}</TableCell>
                 <TableCell><Chip size="small" label={a.is_active ? "نعم" : "لا"} color={a.is_active ? "success" : "default"} /></TableCell>
-                {canManage && <TableCell><Button size="small" onClick={() => setDialog({ mode: "edit", row: a })}>تعديل</Button></TableCell>}
+                {canManage && <TableCell><Button size="small" onClick={() => setDialog({ mode: "edit", row: a })}>{i18nText("تعديل")}</Button></TableCell>}
               </TableRow>
             ))}
-            {!loading && rows.length === 0 && !error && <TableRow><TableCell colSpan={6}>لا توجد بيانات</TableCell></TableRow>}
+            {!loading && rows.length === 0 && !error && <TableRow><TableCell colSpan={6}>{i18nText("لا توجد بيانات")}</TableCell></TableRow>}
           </TableBody>
         </Table>
       </TableContainer>

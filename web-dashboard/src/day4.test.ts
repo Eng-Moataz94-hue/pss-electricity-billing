@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adenLocalToIso, derivePrevious, fmtAmount, fmtRiyal, periodForInstant, previewConsumption, shortHash } from "./lib/day4";
+import { adenLocalToIso, derivePrevious, fmtAmount, fmtRiyal, periodForInstant, previewConsumption, shortHash, sumDecimalStrings } from "./lib/day4";
 
 describe("day4 helpers", () => {
   it("formats amounts from strings with thousands separators", () => {
@@ -8,6 +8,12 @@ describe("day4 helpers", () => {
     expect(fmtAmount("4100.50")).toBe("4,100.5");
     expect(fmtRiyal("2900.000")).toBe("2,900 ريال");
     expect(fmtAmount(null)).toBe("-");
+  });
+  it("sums decimal reading values without floating-point artifacts", () => {
+    expect(sumDecimalStrings(["0.1", "0.2"])).toBe("0.3");
+    expect(sumDecimalStrings(["1027.84", "0.000"])).toBe("1027.84");
+    expect(fmtAmount(sumDecimalStrings(["1027.84", "0.00"]))).toBe("1,027.84");
+    expect(sumDecimalStrings([])).toBe("0");
   });
   it("derives previous reading like the server (latest by recorded_at, else initial)", () => {
     const rs = [

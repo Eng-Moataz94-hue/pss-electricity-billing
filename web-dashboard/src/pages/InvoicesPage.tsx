@@ -6,6 +6,7 @@ import { InvoiceBreakdown, type InvoiceLike } from "../components/InvoiceBreakdo
 import { Notifier, type Notice } from "../components/Notifier";
 import { api, hasPermission } from "../lib/api";
 import { INVOICE_STATUS, fmtAmount, fmtDateAden, fmtRiyal } from "../lib/day4";
+import { i18nText } from "../i18n";
 import { mapServerError } from "../lib/errors";
 import { calcBill, type SlabInput } from "../lib/tariffCalc";
 import { useResourceList } from "../lib/useResourceList";
@@ -107,33 +108,33 @@ export default function InvoicesPage() {
   return (
     <div>
       <div className="page-heading">
-        <div><h1>إدارة الفواتير</h1><div className="page-subtitle">إصدار ومراجعة الفواتير المحسوبة من قراءات الاستهلاك، مع الاحتفاظ بسجل الإلغاء.</div></div>
+        <div><h1>{i18nText("إدارة الفواتير")}</h1><div className="page-subtitle">{i18nText("إصدار ومراجعة الفواتير المحسوبة من قراءات الاستهلاك، مع الاحتفاظ بسجل الإلغاء.")}</div></div>
         <div className="page-actions">
-          <Button variant="outlined" onClick={() => downloadCsv("invoices.csv", ["رقم الفاتورة","المشترك","الفترة","kWh","الإجمالي","الاستحقاق","الحالة"], filtered.map((r) => [r.invoice_number, subscriberName[subMap[r.subscription_id]?.subscriber_id], periodCode[r.period_id], r.consumed_kwh, r.total_amount, r.due_date, r.status]))}>تصدير CSV</Button>
-          {canIssue && <Button variant="contained" onClick={() => { setSubId(""); setPerId(""); setReadId(""); setIssueErr(""); setIssueOpen(true); }}>إصدار فاتورة</Button>}
+          <Button variant="outlined" onClick={() => downloadCsv("invoices.csv", ["رقم الفاتورة","المشترك","الفترة","kWh","الإجمالي","الاستحقاق","الحالة"], filtered.map((r) => [r.invoice_number, subscriberName[subMap[r.subscription_id]?.subscriber_id], periodCode[r.period_id], r.consumed_kwh, r.total_amount, r.due_date, r.status]))}>{i18nText("تصدير CSV")}</Button>
+          {canIssue && <Button variant="contained" onClick={() => { setSubId(""); setPerId(""); setReadId(""); setIssueErr(""); setIssueOpen(true); }}>{i18nText("إصدار فاتورة")}</Button>}
         </div>
       </div>
       <div className="module-metrics">
-        <article className="module-metric"><span className="module-metric-label">قيمة الفواتير المعروضة</span><strong>{fmtRiyal(invoiceValue)}</strong><span className="module-metric-note">إجمالي السجلات بعد الفلترة</span></article>
-        <article className="module-metric"><span className="module-metric-label">إجمالي الفواتير</span><strong>{filtered.length}</strong><span className="module-metric-note">فاتورة ضمن القائمة</span></article>
-        <article className="module-metric"><span className="module-metric-label">صادرة / مدفوعة جزئيًا</span><strong>{issuedCount + partialCount}</strong><span className="module-metric-note">{issuedCount} صادرة · {partialCount} جزئية</span></article>
-        <article className="module-metric"><span className="module-metric-label">مدفوعة / متأخرة</span><strong>{paidCount} / {overdueCount}</strong><span className="module-metric-note">حالة التحصيل في السجلات المعروضة</span></article>
+        <article className="module-metric"><span className="module-metric-label">{i18nText("قيمة الفواتير المعروضة")}</span><strong>{fmtRiyal(invoiceValue)}</strong><span className="module-metric-note">{i18nText("إجمالي السجلات بعد الفلترة")}</span></article>
+        <article className="module-metric"><span className="module-metric-label">{i18nText("إجمالي الفواتير")}</span><strong>{filtered.length}</strong><span className="module-metric-note">{i18nText("فاتورة ضمن القائمة")}</span></article>
+        <article className="module-metric"><span className="module-metric-label">{i18nText("صادرة / مدفوعة جزئيًا")}</span><strong>{issuedCount + partialCount}</strong><span className="module-metric-note">{issuedCount} صادرة · {partialCount} جزئية</span></article>
+        <article className="module-metric"><span className="module-metric-label">{i18nText("مدفوعة / متأخرة")}</span><strong>{paidCount} / {overdueCount}</strong><span className="module-metric-note">{i18nText("حالة التحصيل في السجلات المعروضة")}</span></article>
       </div>
       <div className="module-filters flex gap-2 mb-3">
-        <TextField select size="small" label="الحالة" value={status} onChange={(e) => setStatus(e.target.value)} sx={{ minWidth: 160 }}>
-          <MenuItem value="">الكل</MenuItem>{Object.entries(INVOICE_STATUS).map(([k, v]) => <MenuItem key={k} value={k}>{v}</MenuItem>)}
+        <TextField select size="small" label={i18nText("الحالة")} value={status} onChange={(e) => setStatus(e.target.value)} sx={{ minWidth: 160 }}>
+          <MenuItem value="">{i18nText("الكل")}</MenuItem>{Object.entries(INVOICE_STATUS).map(([k, v]) => <MenuItem key={k} value={k}>{v}</MenuItem>)}
         </TextField>
-        <TextField select size="small" label="الفترة" value={periodF} onChange={(e) => setPeriodF(e.target.value)} sx={{ minWidth: 160 }}>
-          <MenuItem value="">الكل</MenuItem>{periods.rows.map((p) => <MenuItem key={p.period_id} value={p.period_id}>{p.period_code}</MenuItem>)}
+        <TextField select size="small" label={i18nText("الفترة")} value={periodF} onChange={(e) => setPeriodF(e.target.value)} sx={{ minWidth: 160 }}>
+          <MenuItem value="">{i18nText("الكل")}</MenuItem>{periods.rows.map((p) => <MenuItem key={p.period_id} value={p.period_id}>{p.period_code}</MenuItem>)}
         </TextField>
-        <TextField select size="small" label="المشترك" value={subscriberF} onChange={(e) => setSubscriberF(e.target.value)} sx={{ minWidth: 200 }}>
-          <MenuItem value="">الكل</MenuItem>{subscribers.rows.map((p) => <MenuItem key={p.subscriber_id} value={p.subscriber_id}>{p.full_name}</MenuItem>)}
+        <TextField select size="small" label={i18nText("المشترك")} value={subscriberF} onChange={(e) => setSubscriberF(e.target.value)} sx={{ minWidth: 200 }}>
+          <MenuItem value="">{i18nText("الكل")}</MenuItem>{subscribers.rows.map((p) => <MenuItem key={p.subscriber_id} value={p.subscriber_id}>{p.full_name}</MenuItem>)}
         </TextField>
       </div>
       {invoices.error && <Alert severity="error" sx={{ mb: 2 }}>{invoices.error}</Alert>}
       <TableContainer component={Paper}>
         <Table size="small">
-          <TableHead><TableRow><TableCell>رقم الفاتورة</TableCell><TableCell>المشترك</TableCell><TableCell>الفترة</TableCell><TableCell>kWh</TableCell><TableCell>الإجمالي</TableCell><TableCell>الاستحقاق</TableCell><TableCell>الحالة</TableCell><TableCell>إجراءات</TableCell></TableRow></TableHead>
+          <TableHead><TableRow><TableCell>{i18nText("رقم الفاتورة")}</TableCell><TableCell>{i18nText("المشترك")}</TableCell><TableCell>{i18nText("الفترة")}</TableCell><TableCell>kWh</TableCell><TableCell>{i18nText("الإجمالي")}</TableCell><TableCell>{i18nText("الاستحقاق")}</TableCell><TableCell>{i18nText("الحالة")}</TableCell><TableCell>{i18nText("إجراءات")}</TableCell></TableRow></TableHead>
           <TableBody>
             {filtered.map((i) => (
               <TableRow key={i.invoice_id}>
@@ -143,32 +144,32 @@ export default function InvoicesPage() {
                 <TableCell dir="ltr" style={{ textAlign: "right" }}>{fmtAmount(i.consumed_kwh)}</TableCell>
                 <TableCell dir="ltr" style={{ textAlign: "right" }}>{fmtRiyal(i.total_amount)}</TableCell>
                 <TableCell dir="ltr" style={{ textAlign: "right" }}>{fmtDateAden(i.due_date)}</TableCell>
-                <TableCell><Chip size="small" color={i.status === "paid" ? "success" : i.status === "void" ? "default" : i.status === "partially_paid" ? "warning" : "info"} label={INVOICE_STATUS[i.status ?? ""] ?? i.status} /></TableCell>
-                <TableCell><Button size="small" onClick={() => setDetail(i)}>تفاصيل</Button></TableCell>
+                <TableCell><Chip size="small" color={i.status === "paid" ? "success" : i.status === "void" ? "default" : i.status === "partially_paid" ? "warning" : "info"} label={i18nText(INVOICE_STATUS[i.status ?? ""] ?? i.status ?? "-")} /></TableCell>
+                <TableCell><Button size="small" onClick={() => setDetail(i)}>{i18nText("تفاصيل")}</Button></TableCell>
               </TableRow>
             ))}
-            {!invoices.loading && filtered.length === 0 && <TableRow><TableCell colSpan={8}>لا توجد فواتير</TableCell></TableRow>}
+            {!invoices.loading && filtered.length === 0 && <TableRow><TableCell colSpan={8}>{i18nText("لا توجد فواتير")}</TableCell></TableRow>}
           </TableBody>
         </Table>
       </TableContainer>
 
       <Dialog open={issueOpen} onClose={() => !busy && setIssueOpen(false)} fullWidth maxWidth="sm">
-        <DialogTitle>إصدار فاتورة من قراءة</DialogTitle>
+        <DialogTitle>{i18nText("إصدار فاتورة من قراءة")}</DialogTitle>
         <DialogContent>
           {issueErr && <div role="alert" style={{ color: colors.danger, marginBottom: 8 }}>{issueErr}</div>}
-          <TextField select fullWidth margin="dense" label="الاشتراك" required value={subId} onChange={(e) => { setSubId(e.target.value); setReadId(""); }}>
+          <TextField select fullWidth margin="dense" label={i18nText("الاشتراك")} required value={subId} onChange={(e) => { setSubId(e.target.value); setReadId(""); }}>
             {subs.rows.map((s) => <MenuItem key={s.subscription_id} value={s.subscription_id}>{s.account_number} - {subscriberName[s.subscriber_id] ?? ""}</MenuItem>)}
           </TextField>
-          <TextField select fullWidth margin="dense" label="الفترة" required value={perId} onChange={(e) => { setPerId(e.target.value); setReadId(""); }}>
+          <TextField select fullWidth margin="dense" label={i18nText("الفترة")} required value={perId} onChange={(e) => { setPerId(e.target.value); setReadId(""); }}>
             {periods.rows.map((p) => <MenuItem key={p.period_id} value={p.period_id}>{p.period_code}</MenuItem>)}
           </TextField>
-          <TextField select fullWidth margin="dense" label="القراءة (غير المفوترة)" required value={readId} onChange={(e) => setReadId(e.target.value)} disabled={!subId || !perId}
+          <TextField select fullWidth margin="dense" label={i18nText("القراءة (غير المفوترة)")} required value={readId} onChange={(e) => setReadId(e.target.value)} disabled={!subId || !perId}
             helperText={subId && perId && readingOptions.length === 0 ? "لا توجد قراءة غير مفوترة لهذا الاشتراك في هذه الفترة" : undefined}>
             {readingOptions.map((r) => <MenuItem key={r.reading_id} value={r.reading_id}><span dir="ltr">{fmtAmount(r.previous_reading_kwh)} → {fmtAmount(r.current_reading_kwh)} = {fmtAmount(r.consumed_kwh)} kWh</span></MenuItem>)}
           </TextField>
           {previewCalc && (
             <Alert severity="info" sx={{ mt: 1 }}>
-              <div>معاينة (تقديرية، الخادم هو المرجع):</div>
+              <div>{i18nText("معاينة (تقديرية، الخادم هو المرجع):")}</div>
               {previewCalc.lines.map((l, i) => <div key={i} dir="ltr">{l.kwh} kWh × {l.price} = {fmtAmount(l.amount)}</div>)}
               <div dir="ltr">رسم ثابت {fmtAmount(previewCalc.fixed)}</div>
               <b dir="ltr">الإجمالي المتوقع: {fmtRiyal(previewCalc.total)}</b>
@@ -176,39 +177,39 @@ export default function InvoicesPage() {
           )}
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setIssueOpen(false)} disabled={busy}>إلغاء</Button>
-          <Button variant="contained" disabled={busy || !readId} onClick={() => void issue()}>تأكيد الإصدار</Button>
+          <Button onClick={() => setIssueOpen(false)} disabled={busy}>{i18nText("إلغاء")}</Button>
+          <Button variant="contained" disabled={busy || !readId} onClick={() => void issue()}>{i18nText("تأكيد الإصدار")}</Button>
         </DialogActions>
       </Dialog>
 
       <Dialog open={!!detail} onClose={() => setDetail(null)} fullWidth maxWidth="md">
         {detail && (<>
-          <DialogTitle>فاتورة <span dir="ltr">{detail.invoice_number}</span> <Chip size="small" label={INVOICE_STATUS[detail.status ?? ""] ?? detail.status} /></DialogTitle>
+          <DialogTitle>{i18nText("فاتورة")} <span dir="ltr">{detail.invoice_number}</span> <Chip size="small" label={i18nText(INVOICE_STATUS[detail.status ?? ""] ?? detail.status ?? "-")} /></DialogTitle>
           <DialogContent>
-            <Typography>المشترك: {subscriberName[subMap[detail.subscription_id]?.subscriber_id] ?? "-"} | الاشتراك: <span dir="ltr">{subMap[detail.subscription_id]?.account_number}</span> | الفترة: <span dir="ltr">{periodCode[detail.period_id]}</span></Typography>
-            <Typography sx={{ mb: 1 }}>الاستهلاك: <span dir="ltr">{fmtAmount(detail.consumed_kwh)} kWh</span> | الاستحقاق: <span dir="ltr">{fmtDateAden(detail.due_date)}</span> | الباركود: <span dir="ltr">{detail.barcode}</span></Typography>
+            <Typography>المشترك: {subscriberName[subMap[detail.subscription_id]?.subscriber_id] ?? "-"} | الاشتراك: <span dir="ltr">{subMap[detail.subscription_id]?.account_number}</span> {i18nText("| الفترة:")} <span dir="ltr">{periodCode[detail.period_id]}</span></Typography>
+            <Typography sx={{ mb: 1 }}>{i18nText("الاستهلاك:")} <span dir="ltr">{fmtAmount(detail.consumed_kwh)} kWh</span> {i18nText("| الاستحقاق:")} <span dir="ltr">{fmtDateAden(detail.due_date)}</span> {i18nText("| الباركود:")} <span dir="ltr">{detail.barcode}</span></Typography>
             <InvoiceBreakdown inv={detail} />
             {balance && <Alert severity="info" sx={{ mt: 1 }}><span dir="ltr">المدفوع {fmtRiyal(balance.paid_amount)} | المتبقي {fmtRiyal(balance.remaining)}</span></Alert>}
             {detail.void_reason && <Alert severity="warning" sx={{ mt: 1 }}>سبب الإلغاء: {detail.void_reason}</Alert>}
           </DialogContent>
           <DialogActions>
-            <Button onClick={() => window.open(`/print/invoice/${detail.invoice_id}`, "_blank")}>طباعة</Button>
-            {canVoid && detail.status !== "void" && <Button color="error" onClick={() => { setVoidErr(""); setVoidOpen(true); }}>إلغاء الفاتورة</Button>}
-            <Button onClick={() => setDetail(null)}>إغلاق</Button>
+            <Button onClick={() => window.open(`/print/invoice/${detail.invoice_id}`, "_blank")}>{i18nText("طباعة")}</Button>
+            {canVoid && detail.status !== "void" && <Button color="error" onClick={() => { setVoidErr(""); setVoidOpen(true); }}>{i18nText("إلغاء الفاتورة")}</Button>}
+            <Button onClick={() => setDetail(null)}>{i18nText("إغلاق")}</Button>
           </DialogActions>
         </>)}
       </Dialog>
 
       <Dialog open={voidOpen} onClose={() => !busy && setVoidOpen(false)} fullWidth maxWidth="xs">
-        <DialogTitle>إلغاء الفاتورة</DialogTitle>
+        <DialogTitle>{i18nText("إلغاء الفاتورة")}</DialogTitle>
         <DialogContent>
           {voidErr && <div role="alert" style={{ color: colors.danger, marginBottom: 8 }}>{voidErr}</div>}
-          <TextField fullWidth margin="dense" label="سبب الإلغاء (إلزامي)" required value={reason} onChange={(e) => setReason(e.target.value)} />
-          <Typography variant="body2">الإلغاء لا يحذف السجل؛ يبقى ظاهرًا بحالة ملغاة.</Typography>
+          <TextField fullWidth margin="dense" label={i18nText("سبب الإلغاء (إلزامي)")} required value={reason} onChange={(e) => setReason(e.target.value)} />
+          <Typography variant="body2">{i18nText("الإلغاء لا يحذف السجل؛ يبقى ظاهرًا بحالة ملغاة.")}</Typography>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setVoidOpen(false)} disabled={busy}>رجوع</Button>
-          <Button color="error" variant="contained" disabled={busy || !reason.trim()} onClick={() => void doVoid()}>تأكيد الإلغاء</Button>
+          <Button onClick={() => setVoidOpen(false)} disabled={busy}>{i18nText("رجوع")}</Button>
+          <Button color="error" variant="contained" disabled={busy || !reason.trim()} onClick={() => void doVoid()}>{i18nText("تأكيد الإلغاء")}</Button>
         </DialogActions>
       </Dialog>
       <Notifier notice={notice} onClose={() => setNotice(null)} />

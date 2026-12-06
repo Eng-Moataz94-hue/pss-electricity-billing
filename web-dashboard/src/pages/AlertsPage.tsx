@@ -1,3 +1,4 @@
+import { i18nText } from "../i18n";
 // شاشة الإنذارات (5-F4): شارة الشدة بالألوان، حل الإنذار بملاحظة، ربط بالعداد. استعلام دوري.
 import { Alert, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from "@mui/material";
 import { useMemo, useState } from "react";
@@ -45,48 +46,48 @@ export default function AlertsPage() {
   return (
     <div>
       <div className="page-heading">
-        <div><h1>مركز التنبيهات</h1><div className="page-subtitle">مراقبة حالات التراجع وقفزات الاستهلاك وانقطاع اتصال العدادات، مع توثيق قرار المعالجة.</div></div>
+        <div><h1>{i18nText("مركز التنبيهات")}</h1><div className="page-subtitle">{i18nText("مراقبة حالات التراجع وقفزات الاستهلاك وانقطاع اتصال العدادات، مع توثيق قرار المعالجة.")}</div></div>
         <div className="page-actions">
-          <Button variant="outlined" onClick={() => downloadCsv("alerts.csv", ["الشدة","النوع","العداد","الرسالة","التاريخ","محلول"], rows.map((r) => [r.severity, r.alert_type, serial[r.meter_id], r.message, r.created_at, r.is_resolved ? "نعم" : "لا"]))}>تصدير CSV</Button>
-          <TextField select size="small" label="العرض" value={filter} onChange={(e) => setFilter(e.target.value)} sx={{ minWidth: 145 }}>
-            <MenuItem value="open">المفتوحة</MenuItem><MenuItem value="resolved">المحلولة</MenuItem><MenuItem value="all">الكل</MenuItem>
+          <Button variant="outlined" onClick={() => downloadCsv("alerts.csv", ["الشدة","النوع","العداد","الرسالة","التاريخ","محلول"], rows.map((r) => [r.severity, r.alert_type, serial[r.meter_id], r.message, r.created_at, r.is_resolved ? "نعم" : "لا"]))}>{i18nText("تصدير CSV")}</Button>
+          <TextField select size="small" label={i18nText("العرض")} value={filter} onChange={(e) => setFilter(e.target.value)} sx={{ minWidth: 145 }}>
+            <MenuItem value="open">{i18nText("المفتوحة")}</MenuItem><MenuItem value="resolved">{i18nText("المحلولة")}</MenuItem><MenuItem value="all">{i18nText("الكل")}</MenuItem>
           </TextField>
         </div>
       </div>
       <div className="module-metrics">
-        <article className="module-metric"><span className="module-metric-label">إنذارات مفتوحة</span><strong className={openRows.length ? "module-tone-warning" : "module-tone-success"}>{openRows.length}</strong><span className="module-metric-note">تحتاج مراجعة أو توثيق حل</span></article>
-        <article className="module-metric"><span className="module-metric-label">عالية الخطورة</span><strong className={highCount ? "module-tone-danger" : ""}>{highCount}</strong><span className="module-metric-note">تراجع قراءة أو حالات عالية</span></article>
-        <article className="module-metric"><span className="module-metric-label">متوسطة الخطورة</span><strong>{mediumCount}</strong><span className="module-metric-note">منها صمت العداد وقفزة الاستهلاك</span></article>
-        <article className="module-metric"><span className="module-metric-label">تمت معالجتها</span><strong className="module-tone-success">{resolvedCount}</strong><span className="module-metric-note">إنذار موثق الإغلاق</span></article>
+        <article className="module-metric"><span className="module-metric-label">{i18nText("إنذارات مفتوحة")}</span><strong className={openRows.length ? "module-tone-warning" : "module-tone-success"}>{openRows.length}</strong><span className="module-metric-note">{i18nText("تحتاج مراجعة أو توثيق حل")}</span></article>
+        <article className="module-metric"><span className="module-metric-label">{i18nText("عالية الخطورة")}</span><strong className={highCount ? "module-tone-danger" : ""}>{highCount}</strong><span className="module-metric-note">{i18nText("تراجع قراءة أو حالات عالية")}</span></article>
+        <article className="module-metric"><span className="module-metric-label">{i18nText("متوسطة الخطورة")}</span><strong>{mediumCount}</strong><span className="module-metric-note">{i18nText("منها صمت العداد وقفزة الاستهلاك")}</span></article>
+        <article className="module-metric"><span className="module-metric-label">{i18nText("تمت معالجتها")}</span><strong className="module-tone-success">{resolvedCount}</strong><span className="module-metric-note">{i18nText("إنذار موثق الإغلاق")}</span></article>
       </div>
       {alerts.error && <Alert severity="error" sx={{ mb: 2 }}>{alerts.error}</Alert>}
       <TableContainer component={Paper}>
-        <Table size="small">
-          <TableHead><TableRow><TableCell>الشدة</TableCell><TableCell>النوع</TableCell><TableCell>العداد</TableCell><TableCell>الرسالة</TableCell><TableCell>التاريخ (عدن)</TableCell><TableCell>الحالة</TableCell>{canManage && <TableCell>إجراءات</TableCell>}</TableRow></TableHead>
+        <Table size="small" sx={{ minWidth: 980 }}>
+          <TableHead><TableRow><TableCell>{i18nText("الشدة")}</TableCell><TableCell>{i18nText("النوع")}</TableCell><TableCell>{i18nText("العداد")}</TableCell><TableCell>{i18nText("الرسالة")}</TableCell><TableCell>{i18nText("التاريخ (عدن)")}</TableCell><TableCell>{i18nText("الحالة")}</TableCell>{canManage && <TableCell>{i18nText("إجراءات")}</TableCell>}</TableRow></TableHead>
           <TableBody>
             {rows.map((a) => (
               <TableRow key={a.alert_id}>
-                <TableCell><Chip size="small" color={SEVERITY[a.severity]?.color ?? "default"} label={SEVERITY[a.severity]?.label ?? a.severity} /></TableCell>
-                <TableCell>{ALERT_TYPE[a.alert_type] ?? a.alert_type}</TableCell>
+                <TableCell><Chip size="small" color={SEVERITY[a.severity]?.color ?? "default"} label={SEVERITY[a.severity] ? i18nText(SEVERITY[a.severity].label) : a.severity} /></TableCell>
+                <TableCell>{ALERT_TYPE[a.alert_type] ? i18nText(ALERT_TYPE[a.alert_type]) : a.alert_type}</TableCell>
                 <TableCell dir="ltr" style={{ textAlign: "right" }}>{serial[a.meter_id] ?? "-"}</TableCell>
-                <TableCell>{a.message}</TableCell>
-                <TableCell dir="ltr" style={{ textAlign: "right" }}>{fmtDateTimeAden(a.created_at)}</TableCell>
-                <TableCell>{a.is_resolved ? <Chip size="small" color="success" label="محلول" /> : <Chip size="small" label="مفتوح" />}</TableCell>
-                {canManage && <TableCell>{!a.is_resolved && <Button size="small" onClick={() => { setTarget(a); setNote(""); setErr(""); }}>تم الحل</Button>}</TableCell>}
+                <TableCell sx={{ minWidth: 240, whiteSpace: "normal", lineHeight: 1.6 }}>{a.message}</TableCell>
+                <TableCell dir="ltr" sx={{ minWidth: 176 }} style={{ textAlign: "right" }}>{fmtDateTimeAden(a.created_at)}</TableCell>
+                <TableCell>{a.is_resolved ? <Chip size="small" color="success" label={i18nText("محلول")} /> : <Chip size="small" label={i18nText("مفتوح")} />}</TableCell>
+                {canManage && <TableCell>{!a.is_resolved && <Button size="small" onClick={() => { setTarget(a); setNote(""); setErr(""); }}>{i18nText("تم الحل")}</Button>}</TableCell>}
               </TableRow>
             ))}
-            {!alerts.loading && rows.length === 0 && <TableRow><TableCell colSpan={7}>لا توجد إنذارات {filter === "open" ? "مفتوحة" : ""}. تظهر هنا تلقائيًا عند تراجع قراءة أو صمت عداد.</TableCell></TableRow>}
+            {!alerts.loading && rows.length === 0 && <TableRow><TableCell colSpan={canManage ? 7 : 6}>لا توجد إنذارات {filter === "open" ? "مفتوحة" : ""}. تظهر هنا تلقائيًا عند تراجع قراءة أو صمت عداد.</TableCell></TableRow>}
           </TableBody>
         </Table>
       </TableContainer>
       <Dialog open={!!target} onClose={() => !busy && setTarget(null)} fullWidth maxWidth="xs">
-        <DialogTitle>حل الإنذار</DialogTitle>
+        <DialogTitle>{i18nText("حل الإنذار")}</DialogTitle>
         <DialogContent>
           {err && <div role="alert" style={{ color: colors.danger, marginBottom: 8 }}>{err}</div>}
           <Typography variant="body2" sx={{ mb: 1 }}>{target?.message}</Typography>
-          <TextField fullWidth margin="dense" label="ملاحظة الحل" value={note} onChange={(e) => setNote(e.target.value)} />
+          <TextField fullWidth margin="dense" label={i18nText("ملاحظة الحل")} value={note} onChange={(e) => setNote(e.target.value)} />
         </DialogContent>
-        <DialogActions><Button onClick={() => setTarget(null)} disabled={busy}>إلغاء</Button><Button variant="contained" disabled={busy} onClick={() => void resolve()}>تأكيد الحل</Button></DialogActions>
+        <DialogActions><Button onClick={() => setTarget(null)} disabled={busy}>{i18nText("إلغاء")}</Button><Button variant="contained" disabled={busy} onClick={() => void resolve()}>{i18nText("تأكيد الحل")}</Button></DialogActions>
       </Dialog>
       <Notifier notice={notice} onClose={() => setNotice(null)} />
     </div>

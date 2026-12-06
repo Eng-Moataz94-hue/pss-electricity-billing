@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { downloadCsv } from "../lib/csv";
 import { fmtAmount, fmtRiyal } from "../lib/day4";
+import { currentI18nLanguage, i18nText } from "../i18n";
 import { useResourceList } from "../lib/useResourceList";
 import { colors } from "../design/tokens";
 
@@ -22,12 +23,12 @@ const COLORS = [colors.brand, colors.success, colors.warning, colors.danger, col
 const AXIS = colors.borderStrong;
 
 function LineChart({ data }: { data: { label: string; v: number }[] }) {
-  if (data.length === 0) return <Typography>لا توجد بيانات</Typography>;
+  if (data.length === 0) return <Typography>{i18nText("لا توجد بيانات")}</Typography>;
   const W = 520, H = 200, P = 32, max = Math.max(...data.map((d) => d.v), 1);
   const x = (i: number) => P + (data.length === 1 ? (W - 2 * P) / 2 : (i * (W - 2 * P)) / (data.length - 1));
   const y = (v: number) => H - P - (v / max) * (H - 2 * P);
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label="الاستهلاك اليومي" style={{ direction: "ltr" }}>
+    <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={i18nText("الاستهلاك اليومي")} style={{ direction: "ltr" }}>
       <line x1={P} y1={H - P} x2={W - P} y2={H - P} stroke={AXIS} /><line x1={P} y1={P} x2={P} y2={H - P} stroke={AXIS} />
       <text x={4} y={P + 4} fontSize="10">{fmtAmount(max)}</text><text x={4} y={H - P} fontSize="10">0</text>
       <polyline fill="none" stroke={colors.brand} strokeWidth="2" points={data.map((d, i) => `${x(i)},${y(d.v)}`).join(" ")} />
@@ -38,7 +39,7 @@ function LineChart({ data }: { data: { label: string; v: number }[] }) {
 function Bars({ items }: { items: { label: string; v: number; money: string; c?: string }[] }) {
   const max = Math.max(...items.map((i) => i.v), 1), W = 520, H = 200, P = 32, bw = 70;
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label="الإيرادات مقابل المستحق" style={{ direction: "ltr" }}>
+    <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={i18nText("الإيرادات مقابل المستحق")} style={{ direction: "ltr" }}>
       <line x1={P} y1={H - P} x2={W - P} y2={H - P} stroke={AXIS} />
       {items.map((it, i) => {
         const h = (it.v / max) * (H - 2 * P), x = P + 40 + i * ((W - 2 * P - 80) / items.length) + 20;
@@ -49,11 +50,11 @@ function Bars({ items }: { items: { label: string; v: number; money: string; c?:
 }
 function Pie({ data }: { data: Record<string, number> }) {
   const entries = Object.entries(data), total = entries.reduce((s, [, n]) => s + n, 0);
-  if (total === 0) return <Typography>لا توجد بيانات</Typography>;
+  if (total === 0) return <Typography>{i18nText("لا توجد بيانات")}</Typography>;
   let acc = 0; const R = 70, C = 90;
   return (
     <div className="flex items-center gap-4">
-      <svg viewBox="0 0 180 180" width="180" role="img" aria-label="حالات الشكاوى">
+      <svg viewBox="0 0 180 180" width="180" role="img" aria-label={i18nText("حالات الشكاوى")}>
         {entries.map(([k, n], i) => {
           const a0 = (acc / total) * 2 * Math.PI, a1 = ((acc + n) / total) * 2 * Math.PI; acc += n;
           const big = a1 - a0 > Math.PI ? 1 : 0;
@@ -61,7 +62,7 @@ function Pie({ data }: { data: Record<string, number> }) {
           return <path key={k} fill={COLORS[i % COLORS.length]} d={`M${C},${C} L${C + R * Math.sin(a0)},${C - R * Math.cos(a0)} A${R},${R} 0 ${big} 1 ${C + R * Math.sin(a1)},${C - R * Math.cos(a1)} Z`} />;
         })}
       </svg>
-      <div>{entries.map(([k, n], i) => <div key={k}><span style={{ display: "inline-block", width: 10, height: 10, background: COLORS[i % COLORS.length], marginInlineEnd: 6 }} />{k}: {n}</div>)}</div>
+      <div>{entries.map(([k, n], i) => <div key={k}><span style={{ display: "inline-block", width: 10, height: 10, background: COLORS[i % COLORS.length], marginInlineEnd: 6 }} />{i18nText(k)}: {n}</div>)}</div>
     </div>
   );
 }
@@ -76,7 +77,7 @@ export default function ReportsPage() {
     api<Details>(`/api/v1/reports/details${periodId ? `?period_id=${periodId}` : ""}`).then((d) => { setData(d); setError(""); }).catch((e: Error) => setError(e.message));
   }, [periodId]);
   if (error) return <Alert severity="warning">{error}</Alert>;
-  if (!data) return <Typography>جارٍ التحميل...</Typography>;
+  if (!data) return <Typography>{i18nText("جارٍ التحميل...")}</Typography>;
   const r = data.revenue;
   const dailyTotal = data.consumption_by_day.reduce((sum, point) => sum + (Number(point.kwh) || 0), 0);
   const overdueCount = data.overdue_invoices.length;
@@ -85,40 +86,40 @@ export default function ReportsPage() {
   return (
     <div className="report-stack">
       <div className="page-heading">
-        <div><h1>مركز التقارير والتحليل</h1><div className="page-subtitle">مؤشرات الاستهلاك والإيرادات والتذاكر التشغيلية، مستخرجة من بيانات النظام.</div></div>
+        <div><h1>{i18nText("مركز التقارير والتحليل")}</h1><div className="page-subtitle">{i18nText("مؤشرات الاستهلاك والإيرادات والتذاكر التشغيلية، مستخرجة من بيانات النظام.")}</div></div>
         <div className="page-actions">
-          <TextField select size="small" label="الفترة" value={periodId} onChange={(e) => setPeriodId(e.target.value)} sx={{ minWidth: 160 }}>
-            <MenuItem value="">كل الفترات</MenuItem>{periods.rows.map((p) => <MenuItem key={p.period_id} value={p.period_id}>{p.period_code}</MenuItem>)}
+          <TextField select size="small" label={i18nText("الفترة")} value={periodId} onChange={(e) => setPeriodId(e.target.value)} sx={{ minWidth: 160 }}>
+            <MenuItem value="">{i18nText("كل الفترات")}</MenuItem>{periods.rows.map((p) => <MenuItem key={p.period_id} value={p.period_id}>{p.period_code}</MenuItem>)}
           </TextField>
-          <Button variant="outlined" onClick={() => downloadCsv("top-consumers.csv", ["الكود", "الاسم", "kWh"], data.top_consumers.map((t) => [t.subscriber_code, t.full_name, t.kwh]))}>تصدير CSV</Button>
-          <Button variant="outlined" onClick={() => window.print()}>طباعة / PDF</Button>
+          <Button variant="outlined" onClick={() => downloadCsv("top-consumers.csv", ["الكود", "الاسم", "kWh"], data.top_consumers.map((t) => [t.subscriber_code, t.full_name, t.kwh]))}>{i18nText("تصدير CSV")}</Button>
+          <Button variant="outlined" onClick={() => window.print()}>{i18nText("طباعة / PDF")}</Button>
         </div>
       </div>
       <div className="module-metrics">
-        <article className="module-metric"><span className="module-metric-label">الاستهلاك اليومي المعروض</span><strong>{fmtAmount(dailyTotal.toString())} <small>kWh</small></strong><span className="module-metric-note">مجموع نقاط الرسم للفترة المختارة</span></article>
-        <article className="module-metric"><span className="module-metric-label">الإيرادات المحصلة</span><strong className="module-tone-success">{fmtRiyal(r.collected)}</strong><span className="module-metric-note">المبالغ الموزعة على الفواتير</span></article>
-        <article className="module-metric"><span className="module-metric-label">المبالغ المستحقة</span><strong>{fmtRiyal(r.due)}</strong><span className="module-metric-note">إجمالي الفواتير غير الملغاة</span></article>
-        <article className="module-metric"><span className="module-metric-label">متأخرات / تذاكر</span><strong className={overdueCount ? "module-tone-warning" : ""}>{overdueCount} / {complaintTotal + issueTotal}</strong><span className="module-metric-note">{complaintTotal} شكوى · {issueTotal} بلاغ فني</span></article>
+        <article className="module-metric"><span className="module-metric-label">{i18nText("الاستهلاك اليومي المعروض")}</span><strong>{fmtAmount(dailyTotal.toString())} <small>kWh</small></strong><span className="module-metric-note">{i18nText("مجموع نقاط الرسم للفترة المختارة")}</span></article>
+        <article className="module-metric"><span className="module-metric-label">{i18nText("الإيرادات المحصلة")}</span><strong className="module-tone-success">{fmtRiyal(r.collected)}</strong><span className="module-metric-note">{i18nText("المبالغ الموزعة على الفواتير")}</span></article>
+        <article className="module-metric"><span className="module-metric-label">{i18nText("المبالغ المستحقة")}</span><strong>{fmtRiyal(r.due)}</strong><span className="module-metric-note">{i18nText("إجمالي الفواتير غير الملغاة")}</span></article>
+        <article className="module-metric"><span className="module-metric-label">{i18nText("متأخرات / تذاكر")}</span><strong className={overdueCount ? "module-tone-warning" : ""}>{overdueCount} / {complaintTotal + issueTotal}</strong><span className="module-metric-note">{complaintTotal} شكوى · {issueTotal} بلاغ فني</span></article>
       </div>
       <Grid container spacing={2} className="report-chart-grid">
-        <Grid item xs={12} md={6}><Card><CardContent><Typography variant="subtitle1">الاستهلاك اليومي (kWh، توقيت عدن)</Typography>
+        <Grid item xs={12} md={6}><Card><CardContent><Typography variant="subtitle1">{i18nText("الاستهلاك اليومي (kWh، توقيت عدن)")}</Typography>
           <LineChart data={data.consumption_by_day.map((d) => ({ label: d.day, v: Number(d.kwh) }))} /></CardContent></Card></Grid>
-        <Grid item xs={12} md={6}><Card><CardContent><Typography variant="subtitle1">الإيرادات المحصّلة مقابل المستحقة</Typography>
+        <Grid item xs={12} md={6}><Card><CardContent><Typography variant="subtitle1">{i18nText("الإيرادات المحصّلة مقابل المستحقة")}</Typography>
           <Bars items={[{ label: "المستحق", v: Number(r.due), money: fmtAmount(r.due), c: colors.info }, { label: "المحصّل", v: Number(r.collected), money: fmtAmount(r.collected), c: colors.success }, { label: "المتأخر", v: Number(r.outstanding), money: fmtAmount(r.outstanding), c: colors.danger }]} /></CardContent></Card></Grid>
-        <Grid item xs={12} md={6}><Card><CardContent><Typography variant="subtitle1">الشكاوى حسب الحالة</Typography><Pie data={data.complaints_by_status} /></CardContent></Card></Grid>
-        <Grid item xs={12} md={6}><Card><CardContent><Typography variant="subtitle1">الأعطال حسب الحالة</Typography><Pie data={data.issues_by_status} /></CardContent></Card></Grid>
+        <Grid item xs={12} md={6}><Card><CardContent><Typography variant="subtitle1">{i18nText("الشكاوى حسب الحالة")}</Typography><Pie data={data.complaints_by_status} /></CardContent></Card></Grid>
+        <Grid item xs={12} md={6}><Card><CardContent><Typography variant="subtitle1">{i18nText("الأعطال حسب الحالة")}</Typography><Pie data={data.issues_by_status} /></CardContent></Card></Grid>
       </Grid>
-      <Typography variant="h6" sx={{ mt: 3, mb: 1 }}>أعلى المشتركين استهلاكًا</Typography>
+      <Typography variant="h6" sx={{ mt: 3, mb: 1 }}>{i18nText("أعلى المشتركين استهلاكًا")}</Typography>
       <TableContainer component={Paper}><Table size="small">
-        <TableHead><TableRow><TableCell>الكود</TableCell><TableCell>الاسم</TableCell><TableCell>kWh</TableCell></TableRow></TableHead>
+        <TableHead><TableRow><TableCell>{i18nText("الكود")}</TableCell><TableCell>{i18nText("الاسم")}</TableCell><TableCell>kWh</TableCell></TableRow></TableHead>
         <TableBody>{data.top_consumers.map((t) => <TableRow key={t.subscriber_code}><TableCell dir="ltr" style={{ textAlign: "right" }}>{t.subscriber_code}</TableCell><TableCell>{t.full_name}</TableCell><TableCell dir="ltr" style={{ textAlign: "right" }}>{fmtAmount(t.kwh)}</TableCell></TableRow>)}</TableBody>
       </Table></TableContainer>
-      <Typography variant="h6" sx={{ mt: 3, mb: 1 }}>متأخرات الفواتير (حتى تاريخ اليوم)</Typography>
+      <Typography variant="h6" sx={{ mt: 3, mb: 1 }}>{i18nText("متأخرات الفواتير (حتى تاريخ اليوم)")}</Typography>
       <TableContainer component={Paper}><Table size="small">
-        <TableHead><TableRow><TableCell>الفاتورة</TableCell><TableCell>المتبقي</TableCell><TableCell>الاستحقاق</TableCell></TableRow></TableHead>
+        <TableHead><TableRow><TableCell>{i18nText("الفاتورة")}</TableCell><TableCell>{i18nText("المتبقي")}</TableCell><TableCell>{i18nText("الاستحقاق")}</TableCell></TableRow></TableHead>
         <TableBody>
           {data.overdue_invoices.map((o) => <TableRow key={o.invoice_number}><TableCell dir="ltr" style={{ textAlign: "right" }}>{o.invoice_number}</TableCell><TableCell dir="ltr" style={{ textAlign: "right" }}>{fmtRiyal(o.remaining)}</TableCell><TableCell dir="ltr" style={{ textAlign: "right" }}>{o.due_date}</TableCell></TableRow>)}
-          {data.overdue_invoices.length === 0 && <TableRow><TableCell colSpan={3}>لا متأخرات</TableCell></TableRow>}
+          {data.overdue_invoices.length === 0 && <TableRow><TableCell colSpan={3}>{i18nText("لا متأخرات")}</TableCell></TableRow>}
         </TableBody>
       </Table></TableContainer>
     </div>

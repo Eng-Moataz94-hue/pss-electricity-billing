@@ -9,6 +9,7 @@ import AlertsPage from "./pages/AlertsPage";
 import DesignGalleryPage from "./pages/DesignGalleryPage";
 import SignaturePrototypes from "./pages/SignaturePrototypes";
 import ReportsPage from "./pages/ReportsPage";
+import ReceiptBooksPage from "./pages/ReceiptBooksPage";
 import AreasPage from "./pages/AreasPage";
 import BoxesPage from "./pages/BoxesPage";
 import Dashboard from "./pages/Dashboard";
@@ -25,12 +26,13 @@ import SubscribersPage from "./pages/SubscribersPage";
 import SubscriptionsPage from "./pages/SubscriptionsPage";
 import TariffsPage from "./pages/TariffsPage";
 import { RESOURCES } from "./resources";
+import { i18nText, useI18n } from "./i18n";
 
 const SPECIAL: Record<string, () => JSX.Element> = {
   stations: StationsPage, areas: AreasPage, boxes: BoxesPage, tariffs: TariffsPage,
   subscribers: SubscribersPage, subscriptions: SubscriptionsPage, meters: MetersPage,
   periods: PeriodsPage, readings: ReadingsPage, invoices: InvoicesPage,
-  payments: PaymentsPage, alerts: AlertsPage, reports: ReportsPage,
+  payments: PaymentsPage, alerts: AlertsPage, reports: ReportsPage, "receipt-books": ReceiptBooksPage,
 };
 
 const SECTIONS = [
@@ -76,33 +78,33 @@ function AppSidebar({ mobile, open, onClose, currentPath }: { mobile: boolean; o
   const initials = (me?.full_name ?? "PSS").trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("");
   return (
     <>
-      {mobile && open && <button className="sidebar-backdrop" aria-label="إغلاق القائمة" onClick={onClose} />}
+      {mobile && open && <button className="sidebar-backdrop" aria-label={i18nText("إغلاق القائمة")} onClick={onClose} />}
       <aside className={"app-sidebar" + (mobile && open ? " mobile-open" : "")}>
         <Link to="/" className="brand-lockup" onClick={onClose} style={{ textDecoration: "none" }}>
           <span className="brand-mark"><LogoMark size={27} fg="#B9EF75" accent="#B9EF75" /></span>
           <span><span className="brand-name">PSS</span><span className="brand-subtitle">POWER SYSTEMS SUITE</span></span>
         </Link>
-        <div className="sidebar-caption">مساحة العمل</div>
+        <div className="sidebar-caption">{i18nText("مساحة العمل")}</div>
         <Link to="/" onClick={onClose} className={"sidebar-link" + (currentPath === "/" ? " active" : "")}>
-          <span className="sidebar-link-icon"><Glyph name="home" /></span><span>نظرة عامة</span>
+          <span className="sidebar-link-icon"><Glyph name="home" /></span><span>{i18nText("نظرة عامة")}</span>
         </Link>
         {SECTIONS.map((section) => {
           const items = section.slugs.map((slug) => bySlug[slug]).filter(Boolean);
           if (!items.length) return null;
           return <section key={section.title}>
-            <div className="sidebar-caption">{section.title}</div>
+            <div className="sidebar-caption">{i18nText(section.title)}</div>
             {items.map((item) => (
               <Link key={item.slug} to={"/" + item.slug} onClick={onClose}
                 className={"sidebar-link" + (currentPath === "/" + item.slug ? " active" : "")}>
-                <span className="sidebar-link-icon"><Glyph name={item.slug} /></span><span>{item.title}</span>
+                <span className="sidebar-link-icon"><Glyph name={item.slug} /></span><span>{i18nText(item.title)}</span>
               </Link>
             ))}
           </section>;
         })}
         <div className="sidebar-bottom">
           <div className="sim-mode-card">
-            <div className="sim-mode-top"><span className="status-dot" /> بيئة محاكاة واختبار</div>
-            <div className="sim-mode-copy">النظام يعمل ببيانات الاختبار والمحاكي إلى حين تركيب العدادات الميدانية.</div>
+            <div className="sim-mode-top"><span className="status-dot" /> {i18nText("بيئة محاكاة واختبار")}</div>
+            <div className="sim-mode-copy">{i18nText("النظام يعمل ببيانات الاختبار والمحاكي إلى حين تركيب العدادات الميدانية.")}</div>
           </div>
           <div className="profile-chip">
             <div className="profile-avatar">{initials}</div>
@@ -110,7 +112,7 @@ function AppSidebar({ mobile, open, onClose, currentPath }: { mobile: boolean; o
               <div className="profile-name">{me?.full_name ?? "مستخدم النظام"}</div>
               <div className="profile-role">{me?.is_super_admin ? "مدير النظام" : "مستخدم مصرح"}</div>
             </div>
-            <button className="topbar-icon-button" aria-label="تسجيل الخروج" title="تسجيل الخروج" onClick={() => void signOut()}>
+            <button className="topbar-icon-button" aria-label={i18nText("تسجيل الخروج")} title={i18nText("تسجيل الخروج")} onClick={() => void signOut()}>
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M10 17l5-5-5-5M15 12H3m9-8h7a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-7" /></svg>
             </button>
           </div>
@@ -122,6 +124,7 @@ function AppSidebar({ mobile, open, onClose, currentPath }: { mobile: boolean; o
 
 export default function App() {
   const { me, loading } = useAuth();
+  const { language, toggleLanguage } = useI18n();
   const location = useLocation();
   const navigate = useNavigate();
   const mobile = useMediaQuery("(max-width: 980px)");
@@ -131,16 +134,16 @@ export default function App() {
 
   const visible = useMemo(() => RESOURCES.filter((r) => hasPermission(me, r.permission)), [me]);
   const searchResults = useMemo(() => {
-    const term = query.trim().toLocaleLowerCase("ar");
+    const term = query.trim().toLocaleLowerCase();
     if (!term) return [];
-    return visible.filter((r) => r.title.toLocaleLowerCase("ar").includes(term)).slice(0, 5);
+    return visible.filter((r) => i18nText(r.title).toLocaleLowerCase().includes(term)).slice(0, 5);
   }, [query, visible]);
   const printMatch = /^\/print\/(invoice|receipt)\/([0-9a-f-]{36})$/.exec(location.pathname);
   const routeResource = visible.find((r) => location.pathname === "/" + r.slug);
-  const title = routeResource?.title ?? (location.pathname === "/" ? "نظرة عامة" : location.pathname === "/design" ? "معرض التصميم" : "مساحة العمل");
-  const dateLabel = new Intl.DateTimeFormat("ar-YE", { timeZone: "Asia/Aden", weekday: "long", day: "numeric", month: "long" }).format(new Date());
+  const title = i18nText(routeResource?.title ?? (location.pathname === "/" ? "نظرة عامة" : location.pathname === "/design" ? "معرض التصميم" : "مساحة العمل"));
+  const dateLabel = new Intl.DateTimeFormat(language === "ar" ? "ar-YE" : "en-GB", { timeZone: "Asia/Aden", weekday: "long", day: "numeric", month: "long" }).format(new Date());
 
-  if (loading) return <div className="empty-state"><strong>تهيئة مساحة العمل</strong><span>يتم التحقق من الجلسة والصلاحيات...</span></div>;
+  if (loading) return <div className="empty-state"><strong>{i18nText("تهيئة مساحة العمل")}</strong><span>{i18nText("يتم التحقق من الجلسة والصلاحيات...")}</span></div>;
   if (!me) return <Login />;
   if (printMatch) return <PrintPage kind={printMatch[1] as "invoice" | "receipt"} id={printMatch[2]} />;
 
@@ -156,26 +159,27 @@ export default function App() {
       <AppSidebar mobile={mobile} open={mobileNavOpen} onClose={() => setMobileNavOpen(false)} currentPath={location.pathname} />
       <div className="app-main">
         <header className="app-topbar">
-          <button className="mobile-menu-button" aria-label="فتح القائمة" onClick={() => setMobileNavOpen(true)}><Glyph name="menu" size={20} /></button>
+          <button className="mobile-menu-button" aria-label={i18nText("فتح القائمة")} onClick={() => setMobileNavOpen(true)}><Glyph name="menu" size={20} /></button>
           <div className="topbar-crumb">
-            <span className="topbar-eyebrow">PSS / مركز عمليات الطاقة</span>
+            <span className="topbar-eyebrow">{i18nText("PSS / مركز عمليات الطاقة")}</span>
             <span className="topbar-title">{title}</span>
           </div>
           <div className="topbar-search">
             <span className="topbar-search-icon"><Glyph name="search" size={16} /></span>
-            <input aria-label="البحث عن صفحة" placeholder="ابحث عن صفحة..." value={query}
+            <input aria-label={i18nText("البحث عن صفحة")} placeholder={i18nText("ابحث عن صفحة...")} value={query}
               onFocus={() => setSearchOpen(true)}
               onChange={(event) => { setQuery(event.target.value); setSearchOpen(true); }}
               onKeyDown={(event) => { if (event.key === "Enter" && searchResults[0]) chooseSearch(searchResults[0].slug); if (event.key === "Escape") setSearchOpen(false); }} />
             {searchOpen && query.trim() && <div className="search-results">
               {searchResults.length ? searchResults.map((result) => (
                 <button key={result.slug} className="search-result" onMouseDown={(event) => event.preventDefault()} onClick={() => chooseSearch(result.slug)}>
-                  <span>{result.title}</span><Glyph name="arrow" size={14} />
+                  <span>{i18nText(result.title)}</span><Glyph name="arrow" size={14} />
                 </button>
-              )) : <div className="search-result">لا توجد صفحة مطابقة</div>}
+              )) : <div className="search-result">{i18nText("لا توجد صفحة مطابقة")}</div>}
             </div>}
           </div>
-          <div className="station-pill"><Glyph name="pin" size={15} /><span>محطة إب</span><span className="station-pill-code">IBB-01</span></div>
+          <div className="station-pill"><Glyph name="pin" size={15} /><span>{i18nText("محطة إب")}</span><span className="station-pill-code">IBB-01</span></div>
+          <button className="language-switch" type="button" onClick={toggleLanguage} aria-label={language === "ar" ? "Switch to English" : "التبديل إلى العربية"} title={language === "ar" ? "Switch to English" : "التبديل إلى العربية"}>{language === "ar" ? "EN" : "عربي"}</button>
           <NotificationBell />
           <div className="dashboard-date">{dateLabel}</div>
         </header>

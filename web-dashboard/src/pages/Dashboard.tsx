@@ -5,6 +5,7 @@ import { useAuth } from "../auth";
 import { api, hasPermission } from "../lib/api";
 import { CONNECTED_AFTER_SECONDS, isMeterConnected } from "../lib/day3";
 import { fmtAmount, fmtDateTimeAden } from "../lib/day4";
+import { currentI18nLanguage, i18nText } from "../i18n";
 import { POLL_MS, useResourceList } from "../lib/useResourceList";
 
 interface Summary {
@@ -66,7 +67,7 @@ function dateKey(value: string): string {
 
 function dayLabel(key: string): string {
   const value = new Date(key + "T12:00:00+03:00");
-  return new Intl.DateTimeFormat("ar-YE", { timeZone: "Asia/Aden", day: "numeric", month: "short" }).format(value);
+  return new Intl.DateTimeFormat(currentI18nLanguage() === "ar" ? "ar-YE" : "en-GB", { timeZone: "Asia/Aden", day: "numeric", month: "short" }).format(value);
 }
 
 function Icon({ name, size = 18 }: { name: string; size?: number }) {
@@ -100,13 +101,13 @@ function ConsumptionChart({ points, total }: { points: TrendPoint[]; total: numb
   return (
     <section className="panel">
       <div className="panel-header">
-        <div><div className="panel-title">منحنى الاستهلاك</div><div className="panel-subtitle">الاستهلاك المسجل خلال الأيام الظاهرة — وفق القراءات المحفوظة</div></div>
-        <Link className="panel-link" to="/reports">التقارير <Icon name="arrow" size={13} /></Link>
+        <div><div className="panel-title">{i18nText("منحنى الاستهلاك")}</div><div className="panel-subtitle">{i18nText("الاستهلاك المسجل خلال الأيام الظاهرة — وفق القراءات المحفوظة")}</div></div>
+        <Link className="panel-link" to="/reports">{i18nText("التقارير")} <Icon name="arrow" size={13} /></Link>
       </div>
-      <div className="chart-summary"><span className="chart-total">{fmtAmount(total.toString())}</span><span className="chart-unit">kWh مجموع القراءات المعروضة</span></div>
+      <div className="chart-summary"><span className="chart-total">{fmtAmount(total.toString())}</span><span className="chart-unit">{i18nText("kWh مجموع القراءات المعروضة")}</span></div>
       {points.length ? <>
         <div className="chart-wrap">
-          <svg className="chart-svg" viewBox="0 0 700 190" preserveAspectRatio="none" role="img" aria-label="منحنى الاستهلاك اليومي">
+          <svg className="chart-svg" viewBox="0 0 700 190" preserveAspectRatio="none" role="img" aria-label={i18nText("منحنى الاستهلاك اليومي")}>
             {[35, 75, 115, 155].map((y) => <line key={y} x1="25" y1={y} x2="685" y2={y} stroke="#EAF0EC" strokeDasharray="4 6" />)}
             <defs><linearGradient id="consumptionArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#4CB993" stopOpacity=".28" /><stop offset="100%" stopColor="#4CB993" stopOpacity="0" /></linearGradient></defs>
             <path d={area} fill="url(#consumptionArea)" />
@@ -118,7 +119,7 @@ function ConsumptionChart({ points, total }: { points: TrendPoint[]; total: numb
           </svg>
         </div>
         <div className="chart-labels">{points.map((point) => <span key={point.key}>{point.label}</span>)}</div>
-      </> : <div className="empty-state"><strong>لا توجد بيانات كافية للرسم</strong><span>ستظهر حركة الاستهلاك بعد وصول القراءات إلى النظام.</span></div>}
+      </> : <div className="empty-state"><strong>{i18nText("لا توجد بيانات كافية للرسم")}</strong><span>{i18nText("ستظهر حركة الاستهلاك بعد وصول القراءات إلى النظام.")}</span></div>}
     </section>
   );
 }
@@ -133,8 +134,8 @@ function NetworkHealth({ meters, now }: { meters: Meter[]; now: number }) {
   return (
     <section className="panel">
       <div className="panel-header">
-        <div><div className="panel-title">سلامة الاتصال</div><div className="panel-subtitle">حالة العدادات غير المغذية</div></div>
-        <Link className="panel-link" to="/meters">كل العدادات <Icon name="arrow" size={13} /></Link>
+        <div><div className="panel-title">{i18nText("سلامة الاتصال")}</div><div className="panel-subtitle">{i18nText("حالة العدادات غير المغذية")}</div></div>
+        <Link className="panel-link" to="/meters">{i18nText("كل العدادات")} <Icon name="arrow" size={13} /></Link>
       </div>
       <div className="health-summary">
         <div className="health-ring">
@@ -143,12 +144,12 @@ function NetworkHealth({ meters, now }: { meters: Meter[]; now: number }) {
             <circle cx="50" cy="50" r="42" fill="none" stroke="#168D68" strokeWidth="9" strokeLinecap="round"
               strokeDasharray={circumference} strokeDashoffset={circumference * (1 - percent / 100)} />
           </svg>
-          <div className="health-ring-center"><span className="health-ring-value">{percent}%</span><span className="health-ring-label">متصلة</span></div>
+          <div className="health-ring-center"><span className="health-ring-value">{percent}%</span><span className="health-ring-label">{i18nText("متصلة")}</span></div>
         </div>
         <div className="health-numbers">
-          <div className="health-number"><span className="legend-dot" /> متصل <strong>{online.length}</strong></div>
-          <div className="health-number"><span className="legend-dot offline" /> غير متصل <strong>{offline}</strong></div>
-          <div className="health-number">إجمالي العدادات <strong>{regular.length}</strong></div>
+          <div className="health-number"><span className="legend-dot" /> {i18nText("متصل")} <strong>{online.length}</strong></div>
+          <div className="health-number"><span className="legend-dot offline" /> {i18nText("غير متصل")} <strong>{offline}</strong></div>
+          <div className="health-number">{i18nText("إجمالي العدادات")} <strong>{regular.length}</strong></div>
         </div>
       </div>
       <div className="meter-mini-list">
@@ -159,7 +160,7 @@ function NetworkHealth({ meters, now }: { meters: Meter[]; now: number }) {
             <span className={"online-state" + (connected ? "" : " offline")}><i className="status-dot" />{connected ? "متصل" : "منقطع"}</span>
           </div>;
         })}
-        {!rows.length && <div className="empty-state" style={{ minHeight: 78 }}>لا توجد عدادات مسجلة بعد</div>}
+        {!rows.length && <div className="empty-state" style={{ minHeight: 78 }}>{i18nText("لا توجد عدادات مسجلة بعد")}</div>}
       </div>
       <div className="panel-subtitle" style={{ marginTop: 10 }}>يُعد العداد متصلًا عند ظهور قراءة خلال {CONNECTED_AFTER_SECONDS / 60} دقائق.</div>
     </section>
@@ -171,21 +172,21 @@ function LatestReadings({ readings, serial }: { readings: Reading[]; serial: Rec
   return (
     <section className="panel">
       <div className="panel-header">
-        <div><div className="panel-title">أحدث القراءات</div><div className="panel-subtitle">آخر بيانات وصلت إلى سجل القراءات</div></div>
-        <Link className="panel-link" to="/readings">فتح سجل القراءات <Icon name="arrow" size={13} /></Link>
+        <div><div className="panel-title">{i18nText("أحدث القراءات")}</div><div className="panel-subtitle">{i18nText("آخر بيانات وصلت إلى سجل القراءات")}</div></div>
+        <Link className="panel-link" to="/readings">{i18nText("فتح سجل القراءات")} <Icon name="arrow" size={13} /></Link>
       </div>
       {latest.length ? <div style={{ overflowX: "auto" }}>
         <table className="readings-table">
-          <thead><tr><th>العداد</th><th>القراءة الحالية</th><th>الاستهلاك</th><th>المصدر</th><th>التوقيت (عدن)</th></tr></thead>
+          <thead><tr><th>{i18nText("العداد")}</th><th>{i18nText("القراءة الحالية")}</th><th>{i18nText("الاستهلاك")}</th><th>{i18nText("المصدر")}</th><th>{i18nText("التوقيت (عدن)")}</th></tr></thead>
           <tbody>{latest.map((reading) => <tr key={reading.reading_id}>
             <td><span className="reading-meter">{serial[reading.meter_id] ?? "—"}</span></td>
             <td><span className="reading-number">{fmtAmount(reading.current_reading_kwh)}</span></td>
-            <td><span className="reading-number">{fmtAmount(reading.consumed_kwh)}</span> {reading.is_exceptional && <span className="exception-pill">استثنائية</span>}</td>
-            <td><span className={"source-pill" + (reading.reading_source === "manual" ? " manual" : "")}>{reading.reading_source === "mqtt" ? "MQTT آلي" : "إدخال يدوي"}</span></td>
+            <td><span className="reading-number">{fmtAmount(reading.consumed_kwh)}</span> {reading.is_exceptional && <span className="exception-pill">{i18nText("استثنائية")}</span>}</td>
+            <td><span className={"source-pill" + (reading.reading_source === "manual" ? " manual" : "")}>{i18nText(reading.reading_source === "mqtt" ? "MQTT آلي" : "إدخال يدوي")}</span></td>
             <td><span className="reading-number">{fmtDateTimeAden(reading.recorded_at)}</span></td>
           </tr>)}</tbody>
         </table>
-      </div> : <div className="empty-state"><strong>لا توجد قراءات بعد</strong><span>يمكنك إدخال قراءة يدوية أو تشغيل محاكي العدادات لبدء العرض.</span><Link className="panel-link" to="/readings">إدخال قراءة <Icon name="arrow" size={13} /></Link></div>}
+      </div> : <div className="empty-state"><strong>{i18nText("لا توجد قراءات بعد")}</strong><span>{i18nText("يمكنك إدخال قراءة يدوية أو تشغيل محاكي العدادات لبدء العرض.")}</span><Link className="panel-link" to="/readings">{i18nText("إدخال قراءة")} <Icon name="arrow" size={13} /></Link></div>}
     </section>
   );
 }
@@ -197,34 +198,34 @@ function AlertsPanel({ alerts, serial }: { alerts: AlertRow[]; serial: Record<st
   return (
     <section className="panel">
       <div className="panel-header">
-        <div><div className="panel-title">مركز التنبيهات</div><div className="panel-subtitle">الأحداث التي تحتاج انتباه فريق التشغيل</div></div>
-        <Link className="panel-link" to="/alerts">عرض الكل <Icon name="arrow" size={13} /></Link>
+        <div><div className="panel-title">{i18nText("مركز التنبيهات")}</div><div className="panel-subtitle">{i18nText("الأحداث التي تحتاج انتباه فريق التشغيل")}</div></div>
+        <Link className="panel-link" to="/alerts">{i18nText("عرض الكل")} <Icon name="arrow" size={13} /></Link>
       </div>
       {open.length ? <div className="alert-mini-list">
         {open.map((alert) => <div className="alert-mini" key={alert.alert_id}>
           <div className={"alert-mini-mark" + (alert.severity === "medium" ? " medium" : "")}><Icon name="alert" size={15} /></div>
           <div style={{ minWidth: 0, flex: 1 }}>
-            <div className="alert-mini-title">{ALERT_LABELS[alert.alert_type] ?? alert.alert_type}</div>
+            <div className="alert-mini-title">{i18nText(ALERT_LABELS[alert.alert_type] ?? alert.alert_type)}</div>
             <div className="alert-mini-copy">{serial[alert.meter_id] ?? "عداد غير محدد"} · {alert.message}</div>
           </div>
-          <span className={"severity-pill" + (alert.severity === "medium" ? " medium" : "")}>{alert.severity === "high" ? "عالي" : alert.severity === "medium" ? "متوسط" : "منخفض"}</span>
+          <span className={"severity-pill" + (alert.severity === "medium" ? " medium" : "")}>{i18nText(alert.severity === "high" ? "عالي" : alert.severity === "medium" ? "متوسط" : "منخفض")}</span>
         </div>)}
-      </div> : <div className="empty-state"><strong>كل شيء هادئ</strong><span>لا توجد تنبيهات مفتوحة على العدادات حاليًا.</span></div>}
+      </div> : <div className="empty-state"><strong>{i18nText("كل شيء هادئ")}</strong><span>{i18nText("لا توجد تنبيهات مفتوحة على العدادات حاليًا.")}</span></div>}
     </section>
   );
 }
 
 function InvoiceStatusPanel({ summary }: { summary: Summary }) {
   const entries = ["issued", "partially_paid", "paid", "overdue", "void"].map((key) => ({
-    key, label: INVOICE_LABELS[key], count: summary.invoices_by_status[key]?.count ?? 0,
+    key, label: i18nText(INVOICE_LABELS[key]), count: summary.invoices_by_status[key]?.count ?? 0,
   }));
   const total = entries.reduce((sum, item) => sum + item.count, 0);
   const tones: Record<string, string> = { issued: "#4C82A6", partially_paid: "#D49A3D", paid: "#16845B", overdue: "#C84B4B", void: "#A0ADA6" };
   return (
     <section className="panel">
       <div className="panel-header">
-        <div><div className="panel-title">دورة الفوترة</div><div className="panel-subtitle">توزيع الفواتير حسب حالتها الحالية</div></div>
-        <Link className="panel-link" to="/invoices">الفواتير <Icon name="arrow" size={13} /></Link>
+        <div><div className="panel-title">{i18nText("دورة الفوترة")}</div><div className="panel-subtitle">{i18nText("توزيع الفواتير حسب حالتها الحالية")}</div></div>
+        <Link className="panel-link" to="/invoices">{i18nText("الفواتير")} <Icon name="arrow" size={13} /></Link>
       </div>
       {total ? <>
         <div style={{ display: "flex", height: 9, gap: 3, overflow: "hidden", borderRadius: 20, background: "#EEF2EF", marginBottom: 17 }}>
@@ -236,9 +237,9 @@ function InvoiceStatusPanel({ summary }: { summary: Summary }) {
             <div style={{ minWidth: 0 }}><div style={{ color: "#84938B", fontSize: 10 }}>{item.label}</div><strong style={{ color: "#29483B", fontSize: 15, fontVariantNumeric: "tabular-nums" }}>{item.count}</strong></div>
           </div>)}
         </div>
-      </> : <div className="empty-state"><strong>لا توجد فواتير بعد</strong><span>ستظهر هنا حالة الفواتير بعد بدء دورة الفوترة.</span></div>}
+      </> : <div className="empty-state"><strong>{i18nText("لا توجد فواتير بعد")}</strong><span>{i18nText("ستظهر هنا حالة الفواتير بعد بدء دورة الفوترة.")}</span></div>}
       <div style={{ display: "flex", justifyContent: "space-between", paddingTop: 14, marginTop: 14, borderTop: "1px solid #EEF2EF", color: "#83928A", fontSize: 10 }}>
-        <span>إجمالي الفواتير</span><strong style={{ color: "#244438", fontSize: 14 }}>{total}</strong>
+        <span>{i18nText("إجمالي الفواتير")}</span><strong style={{ color: "#244438", fontSize: 14 }}>{total}</strong>
       </div>
     </section>
   );
@@ -291,57 +292,57 @@ export default function Dashboard() {
   const canInvoice = hasPermission(me, "invoices.view");
   const canPay = hasPermission(me, "payments.view");
 
-  if (!data && !error) return <div className="empty-state"><strong>نجهّز مركز التشغيل</strong><span>نجمع حالة الشبكة والقراءات والفواتير...</span></div>;
+  if (!data && !error) return <div className="empty-state"><strong>{i18nText("نجهّز مركز التشغيل")}</strong><span>{i18nText("نجمع حالة الشبكة والقراءات والفواتير...")}</span></div>;
 
   return (
     <div className="dashboard-stack">
       <div className="dashboard-welcome">
         <div>
-          <div className="dashboard-eyebrow"><span className="status-dot" style={{ background: "#16845B", boxShadow: "0 0 0 4px rgba(22,132,91,.10)" }} /> مركز مراقبة وإدارة شبكة الكهرباء</div>
+          <div className="dashboard-eyebrow"><span className="status-dot" style={{ background: "#16845B", boxShadow: "0 0 0 4px rgba(22,132,91,.10)" }} /> {i18nText("مركز مراقبة وإدارة شبكة الكهرباء")}</div>
           <h1 className="dashboard-title">صباح التشغيل، {me?.full_name?.split(" ")[0] ?? "مرحبًا"}</h1>
-          <div className="dashboard-description">صورة تشغيلية موحدة للعدادات والقراءات والفوترة والتنبيهات في محطة إب.</div>
+          <div className="dashboard-description">{i18nText("صورة تشغيلية موحدة للعدادات والقراءات والفوترة والتنبيهات في محطة إب.")}</div>
         </div>
         <div className="dashboard-date"><Icon name="clock" size={15} />تحديث تلقائي كل {POLL_MS / 1000} ثانية</div>
       </div>
 
       <section className="dashboard-hero">
         <div className="hero-copy">
-          <div className="hero-kicker"><span className="status-dot" /> بيئة محاكاة وتجهيز ميداني</div>
-          <h2 className="hero-title">شبكتك الكهربائية، من القراءة إلى الفاتورة.</h2>
-          <div className="hero-text">نعمل حاليًا على اختبار دورة النظام باستخدام بيانات المحاكاة والقراءات التجريبية. ستتحول قناة الاستقبال إلى العدادات الميدانية عند اكتمال تركيبها وربطها.</div>
+          <div className="hero-kicker"><span className="status-dot" /> {i18nText("بيئة محاكاة وتجهيز ميداني")}</div>
+          <h2 className="hero-title">{i18nText("شبكتك الكهربائية، من القراءة إلى الفاتورة.")}</h2>
+          <div className="hero-text">{i18nText("نعمل حاليًا على اختبار دورة النظام باستخدام بيانات المحاكاة والقراءات التجريبية. ستتحول قناة الاستقبال إلى العدادات الميدانية عند اكتمال تركيبها وربطها.")}</div>
           <div className="hero-actions">
-            {canRead && <Link className="hero-action" to="/readings">إدارة القراءات <Icon name="arrow" size={14} /></Link>}
-            {canInvoice && <Link className="hero-action secondary" to="/invoices">متابعة الفواتير</Link>}
+            {canRead && <Link className="hero-action" to="/readings">{i18nText("إدارة القراءات")} <Icon name="arrow" size={14} /></Link>}
+            {canInvoice && <Link className="hero-action secondary" to="/invoices">{i18nText("متابعة الفواتير")}</Link>}
           </div>
         </div>
         <div className="hero-side">
-          <div className="hero-side-label">العدادات المتصلة حاليًا</div>
+          <div className="hero-side-label">{i18nText("العدادات المتصلة حاليًا")}</div>
           <div className="hero-side-value">{online} <span style={{ color: "#A7C3B4", fontSize: 12, fontWeight: 550 }}>/ {regularMeters.length}</span></div>
           <div className="hero-side-note">يتم التحديث تلقائيًا كل {POLL_MS / 1000} ثانية</div>
           <div className="hero-side-divider" />
           <div style={{ display: "flex", justifyContent: "space-between", color: "#BED0C7", fontSize: 10 }}>
-            <span>التنبيهات المفتوحة</span><strong style={{ color: openAlerts.length ? "#FFD28B" : "#B9EF75", fontSize: 15 }}>{openAlerts.length}</strong>
+            <span>{i18nText("التنبيهات المفتوحة")}</span><strong style={{ color: openAlerts.length ? "#FFD28B" : "#B9EF75", fontSize: 15 }}>{openAlerts.length}</strong>
           </div>
         </div>
       </section>
 
-      {error && <Alert severity="warning" action={<Button color="inherit" size="small" onClick={() => void loadSummary()}>إعادة المحاولة</Button>}>{error}</Alert>}
+      {error && <Alert severity="warning" action={<Button color="inherit" size="small" onClick={() => void loadSummary()}>{i18nText("إعادة المحاولة")}</Button>}>{error}</Alert>}
 
       <div className="metric-grid">
         <article className="metric-card">
-          <div><div className="metric-label">إجمالي الاستهلاك</div><div className="metric-value">{fmtAmount(data?.consumed_kwh ?? "0")}</div><div className="metric-foot"><span>kWh</span><span>من القراءات المسجلة</span></div></div>
+          <div><div className="metric-label">{i18nText("إجمالي الاستهلاك")}</div><div className="metric-value">{fmtAmount(data?.consumed_kwh ?? "0")}</div><div className="metric-foot"><span>kWh</span><span>{i18nText("من القراءات المسجلة")}</span></div></div>
           <div className="metric-icon green"><Icon name="bolt" size={20} /></div>
         </article>
         <article className="metric-card">
-          <div><div className="metric-label">العدادات المتصلة</div><div className="metric-value">{online}<span style={{ color: "#A0ADA6", fontSize: 15, fontWeight: 650 }}> / {regularMeters.length}</span></div><div className="metric-foot"><span className="legend-dot" />{regularMeters.length ? Math.round(online / regularMeters.length * 100) + "% من العدادات" : "لا توجد عدادات"}</div></div>
+          <div><div className="metric-label">{i18nText("العدادات المتصلة")}</div><div className="metric-value">{online}<span style={{ color: "#A0ADA6", fontSize: 15, fontWeight: 650 }}> / {regularMeters.length}</span></div><div className="metric-foot"><span className="legend-dot" />{regularMeters.length ? Math.round(online / regularMeters.length * 100) + "% من العدادات" : "لا توجد عدادات"}</div></div>
           <div className="metric-icon lime"><Icon name="meter" size={20} /></div>
         </article>
         <article className="metric-card">
-          <div><div className="metric-label">المشتركون</div><div className="metric-value">{data?.subscribers ?? 0}</div><div className="metric-foot">ملفات المشتركين المسجلة</div></div>
+          <div><div className="metric-label">{i18nText("المشتركون")}</div><div className="metric-value">{data?.subscribers ?? 0}</div><div className="metric-foot">{i18nText("ملفات المشتركين المسجلة")}</div></div>
           <div className="metric-icon green"><Icon name="users" size={20} /></div>
         </article>
         <article className="metric-card">
-          <div><div className="metric-label">التنبيهات المفتوحة</div><div className="metric-value" style={{ color: openAlerts.length ? "#C84B4B" : "#17362B" }}>{data?.open_alerts ?? 0}</div><div className="metric-foot">{data?.open_issues ?? 0} أعطال · {data?.open_complaints ?? 0} شكاوى مفتوحة</div></div>
+          <div><div className="metric-label">{i18nText("التنبيهات المفتوحة")}</div><div className="metric-value" style={{ color: openAlerts.length ? "#C84B4B" : "#17362B" }}>{data?.open_alerts ?? 0}</div><div className="metric-foot">{data?.open_issues ?? 0} أعطال · {data?.open_complaints ?? 0} شكاوى مفتوحة</div></div>
           <div className="metric-icon red"><Icon name="alert" size={20} /></div>
         </article>
       </div>
@@ -361,13 +362,13 @@ export default function Dashboard() {
 
       <section>
         <div className="panel-header" style={{ marginBottom: 10 }}>
-          <div><div className="panel-title">سير العمل الرئيسي</div><div className="panel-subtitle">من قراءة الاستهلاك إلى إغلاق الدورة المالية</div></div>
-          {canPay && <Link className="panel-link" to="/payments">التحصيل والإيصالات <Icon name="arrow" size={13} /></Link>}
+          <div><div className="panel-title">{i18nText("سير العمل الرئيسي")}</div><div className="panel-subtitle">{i18nText("من قراءة الاستهلاك إلى إغلاق الدورة المالية")}</div></div>
+          {canPay && <Link className="panel-link" to="/payments">{i18nText("التحصيل والإيصالات")} <Icon name="arrow" size={13} /></Link>}
         </div>
         <div className="workflow-strip">
-          <div className="workflow-step"><div className="workflow-icon"><Icon name="reading" size={18} /></div><div><div className="workflow-title">01 — تسجيل القراءة</div><div className="workflow-copy">MQTT أو إدخال يدوي</div></div></div>
-          <div className="workflow-step"><div className="workflow-icon"><Icon name="invoice" size={18} /></div><div><div className="workflow-title">02 — احتساب الفاتورة</div><div className="workflow-copy">تعرفة وشرائح واستهلاك</div></div></div>
-          <div className="workflow-step"><div className="workflow-icon"><Icon name="cash" size={18} /></div><div><div className="workflow-title">03 — التحصيل والإيصال</div><div className="workflow-copy">دفعة موثقة ورقم سند متسلسل</div></div></div>
+          <div className="workflow-step"><div className="workflow-icon"><Icon name="reading" size={18} /></div><div><div className="workflow-title">{i18nText("01 — تسجيل القراءة")}</div><div className="workflow-copy">{i18nText("MQTT أو إدخال يدوي")}</div></div></div>
+          <div className="workflow-step"><div className="workflow-icon"><Icon name="invoice" size={18} /></div><div><div className="workflow-title">{i18nText("02 — احتساب الفاتورة")}</div><div className="workflow-copy">{i18nText("تعرفة وشرائح واستهلاك")}</div></div></div>
+          <div className="workflow-step"><div className="workflow-icon"><Icon name="cash" size={18} /></div><div><div className="workflow-title">{i18nText("03 — التحصيل والإيصال")}</div><div className="workflow-copy">{i18nText("دفعة موثقة ورقم سند متسلسل")}</div></div></div>
         </div>
       </section>
       <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8, color: "#97A49D", fontSize: 10 }}>

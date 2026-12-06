@@ -1,3 +1,4 @@
+import { i18nText } from "../i18n";
 // شاشة التعرفات والشرائح (H): إنشاء/تعديل تعرفة + محرر شرائح + معاينة حساب.
 import {
   Alert, Button, Chip, Dialog, DialogContent, DialogTitle, Paper, Table, TableBody, TableCell,
@@ -76,15 +77,15 @@ export default function TariffsPage() {
   return (
     <div>
       <div className="flex items-center justify-between mb-4">
-        <Typography variant="h5">التعرفات</Typography>
-        {canManage && <Button variant="contained" onClick={() => setDialog({ mode: "create" })}>إضافة تعرفة</Button>}
+        <Typography variant="h5">{i18nText("التعرفات")}</Typography>
+        {canManage && <Button variant="contained" onClick={() => setDialog({ mode: "create" })}>{i18nText("إضافة تعرفة")}</Button>}
       </div>
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       <TableContainer component={Paper}>
         <Table size="small">
           <TableHead><TableRow>
-            <TableCell>الرمز</TableCell><TableCell>الاسم</TableCell><TableCell>رسم 1 فاز</TableCell><TableCell>رسم 3 فاز</TableCell><TableCell>فعّالة</TableCell>
-            <TableCell>إجراءات</TableCell>
+            <TableCell>{i18nText("الرمز")}</TableCell><TableCell>{i18nText("الاسم")}</TableCell><TableCell>{i18nText("رسم 1 فاز")}</TableCell><TableCell>{i18nText("رسم 3 فاز")}</TableCell><TableCell>{i18nText("فعّالة")}</TableCell>
+            <TableCell>{i18nText("إجراءات")}</TableCell>
           </TableRow></TableHead>
           <TableBody>
             {rows.map((t) => (
@@ -95,12 +96,12 @@ export default function TariffsPage() {
                 <TableCell>{t.fixed_fee_3phase}</TableCell>
                 <TableCell><Chip size="small" label={t.is_active ? "نعم" : "لا"} color={t.is_active ? "success" : "default"} /></TableCell>
                 <TableCell>
-                  <Button size="small" onClick={() => setSlabTariff(t)}>الشرائح</Button>
-                  {canManage && <Button size="small" onClick={() => setDialog({ mode: "edit", row: t })}>تعديل</Button>}
+                  <Button size="small" onClick={() => setSlabTariff(t)}>{i18nText("الشرائح")}</Button>
+                  {canManage && <Button size="small" onClick={() => setDialog({ mode: "edit", row: t })}>{i18nText("تعديل")}</Button>}
                 </TableCell>
               </TableRow>
             ))}
-            {!loading && rows.length === 0 && !error && <TableRow><TableCell colSpan={6}>لا توجد بيانات</TableCell></TableRow>}
+            {!loading && rows.length === 0 && !error && <TableRow><TableCell colSpan={6}>{i18nText("لا توجد بيانات")}</TableCell></TableRow>}
           </TableBody>
         </Table>
       </TableContainer>
@@ -179,8 +180,8 @@ function SlabEditor({ tariff, canManage, onClose }: { tariff: Tariff; canManage:
         )}
         <Table size="small">
           <TableHead><TableRow>
-            <TableCell>الترتيب</TableCell><TableCell>من (شامل)</TableCell><TableCell>إلى (غير شامل)</TableCell><TableCell>السعر/kWh</TableCell>
-            {canManage && <TableCell>إجراءات</TableCell>}
+            <TableCell>{i18nText("الترتيب")}</TableCell><TableCell>{i18nText("من (شامل)")}</TableCell><TableCell>{i18nText("إلى (غير شامل)")}</TableCell><TableCell>{i18nText("السعر/kWh")}</TableCell>
+            {canManage && <TableCell>{i18nText("إجراءات")}</TableCell>}
           </TableRow></TableHead>
           <TableBody>
             {sorted.map((s) => (
@@ -191,23 +192,23 @@ function SlabEditor({ tariff, canManage, onClose }: { tariff: Tariff; canManage:
                 <TableCell>{s.price_per_kwh}</TableCell>
                 {canManage && (
                   <TableCell>
-                    <Button size="small" onClick={() => setDialog({ mode: "edit", row: s })}>تعديل</Button>
-                    <Button size="small" color="error" onClick={() => setDialog({ mode: "delete", row: s })}>حذف</Button>
+                    <Button size="small" onClick={() => setDialog({ mode: "edit", row: s })}>{i18nText("تعديل")}</Button>
+                    <Button size="small" color="error" onClick={() => setDialog({ mode: "delete", row: s })}>{i18nText("حذف")}</Button>
                   </TableCell>
                 )}
               </TableRow>
             ))}
-            {sorted.length === 0 && <TableRow><TableCell colSpan={5}>لا شرائح بعد</TableCell></TableRow>}
+            {sorted.length === 0 && <TableRow><TableCell colSpan={5}>{i18nText("لا شرائح بعد")}</TableCell></TableRow>}
           </TableBody>
         </Table>
-        {canManage && <Button sx={{ mt: 1 }} variant="outlined" onClick={() => setDialog({ mode: "create" })}>إضافة شريحة</Button>}
+        {canManage && <Button sx={{ mt: 1 }} variant="outlined" onClick={() => setDialog({ mode: "create" })}>{i18nText("إضافة شريحة")}</Button>}
 
-        <Typography variant="subtitle1" sx={{ mt: 3, mb: 1 }}>معاينة الحساب</Typography>
-        <TextField size="small" label="الاستهلاك kWh" type="number" value={previewKwh}
+        <Typography variant="subtitle1" sx={{ mt: 3, mb: 1 }}>{i18nText("معاينة الحساب")}</Typography>
+        <TextField size="small" label={i18nText("الاستهلاك kWh")} type="number" value={previewKwh}
           onChange={(e) => setPreviewKwh(e.target.value)} inputProps={{ dir: "ltr" }} />
         {preview && (
           <Table size="small" sx={{ mt: 1 }}>
-            <TableHead><TableRow><TableCell>الشريحة</TableCell><TableCell>kWh</TableCell><TableCell>السعر</TableCell><TableCell>المبلغ</TableCell></TableRow></TableHead>
+            <TableHead><TableRow><TableCell>{i18nText("الشريحة")}</TableCell><TableCell>kWh</TableCell><TableCell>{i18nText("السعر")}</TableCell><TableCell>{i18nText("المبلغ")}</TableCell></TableRow></TableHead>
             <TableBody>
               {preview.lines.map((l) => (
                 <TableRow key={l.from}>
@@ -215,8 +216,8 @@ function SlabEditor({ tariff, canManage, onClose }: { tariff: Tariff; canManage:
                   <TableCell>{l.kwh}</TableCell><TableCell>{l.price}</TableCell><TableCell>{l.amount.toFixed(2)}</TableCell>
                 </TableRow>
               ))}
-              <TableRow><TableCell colSpan={3}><b>إجمالي الطاقة</b></TableCell><TableCell><b>{preview.energy.toFixed(2)}</b></TableCell></TableRow>
-              <TableRow><TableCell colSpan={3}>الرسم الثابت (1 فاز)</TableCell><TableCell>{tariff.fixed_fee_1phase}</TableCell></TableRow>
+              <TableRow><TableCell colSpan={3}><b>{i18nText("إجمالي الطاقة")}</b></TableCell><TableCell><b>{preview.energy.toFixed(2)}</b></TableCell></TableRow>
+              <TableRow><TableCell colSpan={3}>{i18nText("الرسم الثابت (1 فاز)")}</TableCell><TableCell>{tariff.fixed_fee_1phase}</TableCell></TableRow>
             </TableBody>
           </Table>
         )}

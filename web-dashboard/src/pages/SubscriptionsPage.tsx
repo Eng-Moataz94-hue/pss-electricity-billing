@@ -1,3 +1,4 @@
+import { i18nText } from "../i18n";
 // شاشة الاشتراكات (3-C): إنشاء وتعديل حالة بلا حذف. away_since يضبطه الخادم.
 import { Alert, Button, Chip, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from "@mui/material";
 import { useState } from "react";
@@ -86,16 +87,16 @@ export default function SubscriptionsPage() {
   return (
     <div>
       <div className="flex items-center justify-between mb-4">
-        <Typography variant="h5">الاشتراكات</Typography>
-        {canManage && <Button variant="contained" onClick={() => setDialog({ mode: "create" })}>إضافة اشتراك</Button>}
+        <Typography variant="h5">{i18nText("الاشتراكات")}</Typography>
+        {canManage && <Button variant="contained" onClick={() => setDialog({ mode: "create" })}>{i18nText("إضافة اشتراك")}</Button>}
       </div>
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       <TableContainer component={Paper}>
         <Table size="small">
           <TableHead><TableRow>
-            <TableCell>رقم الحساب</TableCell><TableCell>المشترك</TableCell><TableCell>الطور</TableCell><TableCell>ترتيب المسار</TableCell>
-            <TableCell>الرصيد الافتتاحي</TableCell><TableCell>وضع السفر</TableCell><TableCell>منذ</TableCell><TableCell>الحالة</TableCell>
-            {canManage && <TableCell>إجراءات</TableCell>}
+            <TableCell>{i18nText("رقم الحساب")}</TableCell><TableCell>{i18nText("المشترك")}</TableCell><TableCell>{i18nText("الطور")}</TableCell><TableCell>{i18nText("ترتيب المسار")}</TableCell>
+            <TableCell>{i18nText("الرصيد الافتتاحي")}</TableCell><TableCell>{i18nText("وضع السفر")}</TableCell><TableCell>{i18nText("منذ")}</TableCell><TableCell>{i18nText("الحالة")}</TableCell>
+            {canManage && <TableCell>{i18nText("إجراءات")}</TableCell>}
           </TableRow></TableHead>
           <TableBody>
             {rows.map((s) => (
@@ -105,13 +106,13 @@ export default function SubscriptionsPage() {
                 <TableCell>{s.phase_type ?? "-"}</TableCell>
                 <TableCell>{s.route_sequence}</TableCell>
                 <TableCell dir="ltr" style={{ textAlign: "right" }}>{s.opening_balance ?? "-"}</TableCell>
-                <TableCell>{s.is_away_mode ? <Chip size="small" label="سفر" color="warning" /> : "-"}</TableCell>
+                <TableCell>{s.is_away_mode ? <Chip size="small" label={i18nText("سفر")} color="warning" /> : "-"}</TableCell>
                 <TableCell dir="ltr" style={{ textAlign: "right" }}>{fmtAden(s.away_since)}</TableCell>
                 <TableCell><Chip size="small" label={STATUS_LABEL[s.status ?? ""] ?? s.status ?? "-"} color={s.status === "active" ? "success" : "default"} /></TableCell>
-                {canManage && <TableCell><Button size="small" onClick={() => setDialog({ mode: "edit", row: s })}>تعديل</Button></TableCell>}
+                {canManage && <TableCell><Button size="small" onClick={() => setDialog({ mode: "edit", row: s })}>{i18nText("تعديل")}</Button></TableCell>}
               </TableRow>
             ))}
-            {!loading && rows.length === 0 && !error && <TableRow><TableCell colSpan={9}>لا توجد بيانات</TableCell></TableRow>}
+            {!loading && rows.length === 0 && !error && <TableRow><TableCell colSpan={9}>{i18nText("لا توجد بيانات")}</TableCell></TableRow>}
           </TableBody>
         </Table>
       </TableContainer>

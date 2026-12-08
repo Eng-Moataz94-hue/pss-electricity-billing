@@ -6,7 +6,7 @@ import { api } from "../lib/api";
 import { fmtAmount, fmtDateTimeAden } from "../lib/day4";
 import { i18nText } from "../i18n";
 import {
-  CONNECTION_WINDOW_HINT, NOT_AVAILABLE, connectionState, electricalRows,
+  CONNECTION_WINDOW_HINT, NOT_AVAILABLE, connectionState, electricalRows, trimDecimal,
   type MeterDetailPayload,
 } from "../lib/meterDetail";
 
@@ -45,7 +45,7 @@ export function MeterDetailDialog({ meterId, onClose }: { meterId: string | null
               <div><span>{i18nText("الموديل")}</span><strong>{na(data.meter.meter_model)}</strong></div>
               <div><span>{i18nText("اسم IoT")}</span><strong dir="ltr">{na(data.meter.iot_device_name)}</strong></div>
               <div><span>{i18nText("النوع")}</span><strong>{i18nText(data.meter.is_feeder_meter ? "عداد مغذٍّ" : "عداد مشترك")}</strong></div>
-              <div><span>{i18nText("CT / PT")}</span><strong dir="ltr">{na(data.meter.ct_ratio)} / {na(data.meter.pt_ratio)}</strong></div>
+              <div><span>{i18nText("CT / PT")}</span><strong dir="ltr">{trimDecimal(data.meter.ct_ratio) ?? NOT_AVAILABLE} / {trimDecimal(data.meter.pt_ratio) ?? NOT_AVAILABLE}</strong></div>
               <div><span>{i18nText("آخر ظهور")}</span><strong dir="ltr">{state.lastSeenLabel}</strong></div>
               <div><span>{i18nText("حالة الاتصال")}</span><strong>
                 {state.available
@@ -63,8 +63,8 @@ export function MeterDetailDialog({ meterId, onClose }: { meterId: string | null
                   <strong dir="ltr">{row.available ? row.value : <span className="na-pill">{NOT_AVAILABLE}</span>}</strong></div>
               ))}
               <div><span>{i18nText("زمن القراءة (عدن)")}</span><strong dir="ltr">{data.last_reading?.recorded_at ? fmtDateTimeAden(data.last_reading.recorded_at) : <span className="na-pill">{NOT_AVAILABLE}</span>}</strong></div>
-              <div><span>{i18nText("القراءة الحالية")}</span><strong dir="ltr">{data.last_reading ? `${fmtAmount(data.last_reading.current_reading_kwh)} kWh` : <span className="na-pill">{NOT_AVAILABLE}</span>}</strong></div>
-              <div><span>{i18nText("الاستهلاك المحتسب")}</span><strong dir="ltr">{data.last_reading ? `${fmtAmount(data.last_reading.consumed_kwh)} kWh` : <span className="na-pill">{NOT_AVAILABLE}</span>}</strong></div>
+              <div><span>{i18nText("القراءة الحالية")}</span><strong dir="ltr">{data.last_reading ? `${fmtAmount(trimDecimal(data.last_reading.current_reading_kwh))} kWh` : <span className="na-pill">{NOT_AVAILABLE}</span>}</strong></div>
+              <div><span>{i18nText("الاستهلاك المحتسب")}</span><strong dir="ltr">{data.last_reading ? `${fmtAmount(trimDecimal(data.last_reading.consumed_kwh))} kWh` : <span className="na-pill">{NOT_AVAILABLE}</span>}</strong></div>
               <div><span>{i18nText("مصدر القراءة")}</span><strong>{data.last_reading ? i18nText(data.last_reading.reading_source === "mqtt" ? "MQTT (محاكٍ)" : data.last_reading.reading_source === "manual" ? "إدخال يدوي" : data.last_reading.reading_source) : <span className="na-pill">{NOT_AVAILABLE}</span>}</strong></div>
             </div>
 

@@ -44,3 +44,6 @@ mosquitto.conf
 *.tar.gz
 *.mp4
 *.jsonl
+
+# Local demo harness for screenshots (SQLite seed + overrides) — never part of the app
+.demo/

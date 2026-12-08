@@ -5,6 +5,7 @@ import {
   NOT_AVAILABLE,
   connectionState,
   electricalRows,
+  trimDecimal,
   unavailableFields,
   type MeterDetailPayload,
   type StoredReading,
@@ -37,6 +38,24 @@ describe("electricalRows", () => {
   it("لا يعرض أي طور غير مخزَّن", () => {
     const keys = electricalRows(reading).map((r) => r.key);
     expect(keys.some((k) => /_ub|_uc|_ib|_ic|phase/.test(k))).toBe(false);
+  });
+});
+
+describe("trimDecimal", () => {
+  it("يقصّر أصفار Decimal القادمة من القاعدة نصًا", () => {
+    expect(trimDecimal("231.4000000000")).toBe("231.4");
+    expect(trimDecimal("5.6200000000")).toBe("5.62");
+    expect(trimDecimal("1.0000000000")).toBe("1");
+    expect(trimDecimal("0.9700000000")).toBe("0.97");
+    expect(trimDecimal("100")).toBe("100");
+    expect(trimDecimal("-2.50")).toBe("-2.5");
+    expect(trimDecimal("0.0000000000")).toBe("0");
+  });
+  it("يعيد null للغائب ويعيد النص كما هو إن لم يكن رقميًا", () => {
+    expect(trimDecimal(null)).toBeNull();
+    expect(trimDecimal(undefined)).toBeNull();
+    expect(trimDecimal("")).toBeNull();
+    expect(trimDecimal("غير متوفر")).toBe("غير متوفر");
   });
 });
 

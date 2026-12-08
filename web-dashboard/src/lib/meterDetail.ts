@@ -39,9 +39,20 @@ export interface MeterDetailPayload {
 
 export interface DetailRow { key: string; label: string; value: string; available: boolean }
 
+/** تقليم أصفار Decimal القادمة من القاعدة نصًا (بلا تحويل إلى float): "231.4000000000" → "231.4". */
+export function trimDecimal(value: string | null | undefined): string | null {
+  if (value === null || value === undefined) return null;
+  const text = String(value).trim();
+  if (!/^-?\d+(\.\d+)?$/.test(text)) return text === "" ? null : text;
+  if (!text.includes(".")) return text;
+  const trimmed = text.replace(/0+$/, "").replace(/\.$/, "");
+  return trimmed === "" || trimmed === "-" ? "0" : trimmed;
+}
+
 function unit(value: string | null | undefined, suffix: string): { value: string; available: boolean } {
-  if (value === null || value === undefined || value === "") return { value: NOT_AVAILABLE, available: false };
-  return { value: `${value} ${suffix}`, available: true };
+  const clean = trimDecimal(value);
+  if (clean === null || clean === "") return { value: NOT_AVAILABLE, available: false };
+  return { value: suffix ? `${clean} ${suffix}` : clean, available: true };
 }
 
 /** صفوف القيم الكهربائية المخزَّنة (طور واحد) — الغائب «غير متوفر» دائمًا. */
@@ -52,7 +63,7 @@ export function electricalRows(reading: StoredReading | null): DetailRow[] {
   return [
     { key: "voltage_ua", label: "الجهد (طور A)", ...voltage },
     { key: "current_ia", label: "التيار (طور A)", ...current },
-    { key: "power_factor", label: "معامل القدرة", value: pf.available ? pf.value.trim() : NOT_AVAILABLE, available: pf.available },
+    { key: "power_factor", label: "معامل القدرة", ...pf },
   ];
 }
 

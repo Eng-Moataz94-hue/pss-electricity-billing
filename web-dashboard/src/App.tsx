@@ -29,6 +29,7 @@ import UsersPage from "./pages/UsersPage";
 import RolesMatrixPage from "./pages/RolesMatrixPage";
 import { RESOURCES } from "./resources";
 import { i18nText, useI18n } from "./i18n";
+import { useOpenAlertsCount } from "./lib/useOpenAlertsCount";
 
 const SPECIAL: Record<string, () => JSX.Element> = {
   stations: StationsPage, areas: AreasPage, boxes: BoxesPage, tariffs: TariffsPage,
@@ -80,6 +81,8 @@ function Glyph({ name, size = 18 }: { name: string; size?: number }) {
 function AppSidebar({ mobile, open, onClose, currentPath }: { mobile: boolean; open: boolean; onClose: () => void; currentPath: string }) {
   const { me, signOut } = useAuth();
   const visible = RESOURCES.filter((r) => hasPermission(me, r.permission));
+  // G1: شارة التنبيهات المفتوحة — لمن يملك alerts.view فقط (ظهور العنصر نفسه مشروط بها).
+  const openAlertCount = useOpenAlertsCount(hasPermission(me, "alerts.view"));
   const bySlug = Object.fromEntries(visible.map((r) => [r.slug, r]));
   const initials = (me?.full_name ?? "PSS").trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("");
   return (
@@ -103,6 +106,11 @@ function AppSidebar({ mobile, open, onClose, currentPath }: { mobile: boolean; o
               <Link key={item.slug} to={"/" + item.slug} onClick={onClose}
                 className={"sidebar-link" + (currentPath === "/" + item.slug ? " active" : "")}>
                 <span className="sidebar-link-icon"><Glyph name={item.slug} /></span><span>{i18nText(item.title)}</span>
+                {item.slug === "alerts" && openAlertCount > 0 && (
+                  <span className="sidebar-badge" aria-label={i18nText("التنبيهات المفتوحة") + ": " + openAlertCount}>
+                    {openAlertCount > 99 ? "99+" : openAlertCount}
+                  </span>
+                )}
               </Link>
             ))}
           </section>;

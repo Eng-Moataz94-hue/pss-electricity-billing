@@ -57,6 +57,14 @@ a { color: inherit; }
 .sidebar-link.active { color: #F8FFF7; background: #1A3B3F; border-color: rgba(185,239,117,.10); box-shadow: inset -3px 0 0 var(--pss-mint); }
 .sidebar-link.active .sidebar-link-icon { color: var(--pss-mint); }
 .sidebar-link-icon { width: 19px; height: 19px; flex: 0 0 auto; color: #86A09A; }
+/* G1: شارة التنبيهات المفتوحة في القائمة الجانبية */
+.sidebar-badge {
+  margin-inline-start: auto; min-width: 18px; height: 18px; padding: 0 5px;
+  border-radius: 9px; background: #C84B4B; color: #FFFFFF;
+  font-size: 10px; font-weight: 750; line-height: 1;
+  display: inline-flex; align-items: center; justify-content: center;
+  box-shadow: 0 0 0 3px rgba(200, 75, 75, .18);
+}
 .sidebar-bottom { margin-top: auto; padding-top: 20px; }
 .sim-mode-card {
   padding: 14px; margin: 8px 3px 15px; border-radius: 14px; border: 1px solid rgba(185,239,117,.14);

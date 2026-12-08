@@ -77,7 +77,7 @@ export function MeterDetailDialog({ meterId, onClose }: { meterId: string | null
               </Typography>
             )}
             <Typography variant="caption" sx={{ display: "block", mt: 1, color: "#8B9A92" }}>
-              {i18nText("النظام يخزّن طورًا واحدًا فقط؛ لا تُعرض أطوار B/C ولا تنبيه فصل الطور.")}
+              {i18nText("النظام يخزّن القياس على طور واحد فقط؛ ما لا يوجد في القاعدة يُعرض «غير متوفر».")}
             </Typography>
           </>
         )}

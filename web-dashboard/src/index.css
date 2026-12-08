@@ -215,6 +215,12 @@ a { color: inherit; }
 .meter-detail-grid span { color: #88978F; font-size: 10.5px; }
 .meter-detail-grid strong { color: #244438; font-size: 12.5px; font-weight: 700; overflow-wrap: anywhere; }
 .na-pill { display: inline-flex; padding: 3px 8px; border-radius: 6px; color: #7C8A84; background: #F1F4F2; font-size: 10px; font-weight: 750; }
+/* G4: تبويبا «الفواتير» و«حسابات العدادات» داخل شاشة الفواتير. */
+.account-tabs { display: inline-flex; gap: 4px; padding: 4px; margin-bottom: 16px; border: 1px solid var(--pss-border); border-radius: 12px; background: #F7FAF8; }
+.account-tab { border: 0; border-radius: 9px; padding: 8px 16px; color: #58705F; background: transparent; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.account-tab.active { color: #12321F; background: #FFFFFF; box-shadow: 0 1px 4px rgba(15,44,32,.10); }
+.account-tab:hover:not(.active) { color: #2C4A38; }
+.account-code { color: #8B9A92; font-size: 10px; }
 .exception-pill { display: inline-flex; padding: 4px 7px; border-radius: 6px; color: #9B681C; background: #FFF4E1; font-size: 9px; font-weight: 800; }
 .alert-mini-list { display: flex; flex-direction: column; gap: 10px; }
 .alert-mini { display: flex; align-items: flex-start; gap: 10px; padding: 11px; border: 1px solid #F0E8E4; border-radius: 11px; background: #FFFCFA; }

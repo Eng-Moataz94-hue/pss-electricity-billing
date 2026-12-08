@@ -206,6 +206,9 @@ a { color: inherit; }
 .reading-number { color: #1A3C2E; font: 750 11px Inter, sans-serif; direction: ltr; font-variant-numeric: tabular-nums; }
 .source-pill { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 7px; color: #087F68; background: #E9F6EF; font-size: 9px; font-weight: 800; }
 .source-pill.manual { color: #57718B; background: #EEF3F8; }
+/* G2: ملخص بطاقة «آخر القراءات الواردة» (عدّادا المصدر + دور الاستقصاء). */
+.incoming-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+.incoming-updated { color: #8B9A92; font-size: 10px; }
 .exception-pill { display: inline-flex; padding: 4px 7px; border-radius: 6px; color: #9B681C; background: #FFF4E1; font-size: 9px; font-weight: 800; }
 .alert-mini-list { display: flex; flex-direction: column; gap: 10px; }
 .alert-mini { display: flex; align-items: flex-start; gap: 10px; padding: 11px; border: 1px solid #F0E8E4; border-radius: 11px; background: #FFFCFA; }

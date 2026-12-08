@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, Query
 from app.api.v1.deps import get_meter_service
 from app.policies.rbac import AuthContext, require_permission
 from app.schemas.meter import MeterCreate, MeterOut, MeterUpdate
+from app.schemas.reading import MeterDetailOut
 from app.services.meter_service import MeterService
 
 router = APIRouter(prefix="/api/v1/meters", tags=["meters"])
@@ -32,6 +33,16 @@ def create_meter(
     service: MeterService = Depends(get_meter_service),
 ):
     return service.create(payload, context)
+
+
+@router.get("/{meter_id}/detail", response_model=MeterDetailOut)
+def get_meter_detail(
+    meter_id: UUID,
+    context: AuthContext = Depends(require_permission("meters.view")),
+    service: MeterService = Depends(get_meter_service),
+):
+    """G3: تفاصيل العداد + آخر قراءة مخزّنة (volt/current/pf أو null). بلا DDL."""
+    return service.detail(meter_id, context)
 
 
 @router.get("/{meter_id}", response_model=MeterOut)

@@ -1,12 +1,14 @@
 import { i18nText } from "../i18n";
 // شاشة العدادات (3-D): إنشاء وتعديل وربط/فك ربط باشتراك، ومؤشر اتصال محسوب في الواجهة.
-import { Alert, Button, Chip, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from "@mui/material";
-import { useState } from "react";
+import { Alert, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from "@mui/material";
+import { useEffect, useState } from "react";
 import { useAuth } from "../auth";
 import { FormDialog, type FormValues } from "../components/FormDialog";
 import { Notifier, type Notice } from "../components/Notifier";
 import { api, apiCached, hasPermission } from "../lib/api";
 import { CONNECTED_AFTER_SECONDS, fmtAden, isMeterConnected } from "../lib/day3";
+import { fmtAmount, fmtDateTimeAden } from "../lib/day4";
+import { colors } from "../design/tokens";
 import { mapServerError } from "../lib/errors";
 import { POLL_MS, useResourceList } from "../lib/useResourceList";
 
@@ -20,6 +22,13 @@ interface Meter {
 interface StationOpt { station_id: string; station_code: string; station_name: string }
 interface BoxOpt { box_id: string; station_id: string; box_code: string }
 interface SubOpt { subscription_id: string; station_id: string; account_number: string }
+// G3: آخر قراءة للعداد مع قياسات الطور الواحد (تُعرض «غير متوفر» عند الغياب).
+interface ReadingDetail {
+  current_reading_kwh: string; recorded_at: string | null;
+  voltage_ua?: string | null; current_ia?: string | null; power_factor?: string | null;
+}
+interface SubDetail { subscription_id: string; account_number: string; subscriber_id: string }
+interface SubscriberDetail { subscriber_id: string; full_name: string }
 
 export default function MetersPage() {
   const { me } = useAuth();
@@ -32,6 +41,40 @@ export default function MetersPage() {
   const [formError, setFormError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [notice, setNotice] = useState<Notice | null>(null);
+  // G3: نافذة تفاصيل العداد (meters.view) — قراءة أخيرة + قياسات + اشتراك ومشترك مرتبطان.
+  const canView = hasPermission(me, "meters.view");
+  const [detailRow, setDetailRow] = useState<Meter | null>(null);
+  const [detailReading, setDetailReading] = useState<ReadingDetail | null>(null);
+  const [detailSub, setDetailSub] = useState<SubDetail | null>(null);
+  const [detailSubscriber, setDetailSubscriber] = useState<SubscriberDetail | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailErr, setDetailErr] = useState("");
+  useEffect(() => {
+    setDetailReading(null); setDetailSub(null); setDetailSubscriber(null); setDetailErr("");
+    if (!detailRow) return;
+    let alive = true;
+    setDetailLoading(true);
+    const load = async () => {
+      try {
+        const readings = await api<ReadingDetail[]>(`/api/v1/readings/?meter_id=${detailRow.meter_id}&limit=1`);
+        if (alive) setDetailReading(readings[0] ?? null);
+        if (detailRow.subscription_id) {
+          const sub = await api<SubDetail>(`/api/v1/subscriptions/${detailRow.subscription_id}`);
+          if (alive) setDetailSub(sub);
+          try {
+            const person = await api<SubscriberDetail>(`/api/v1/subscribers/${sub.subscriber_id}`);
+            if (alive) setDetailSubscriber(person);
+          } catch { if (alive) setDetailSubscriber(null); }
+        }
+      } catch (e) {
+        if (alive) setDetailErr(i18nText(mapServerError(e, { conflictMessage: "تعذّر تحميل تفاصيل العداد" }).formMessage));
+      } finally {
+        if (alive) setDetailLoading(false);
+      }
+    };
+    void load();
+    return () => { alive = false; };
+  }, [detailRow]);
   const now = Date.now();
   const regularMeters = rows.filter((meter) => !meter.is_feeder_meter);
   const onlineMeters = regularMeters.filter((meter) => isMeterConnected(meter.last_seen_at, now)).length;
@@ -132,7 +175,7 @@ export default function MetersPage() {
           <TableHead><TableRow>
             <TableCell>{i18nText("التسلسلي")}</TableCell><TableCell>{i18nText("اسم IoT")}</TableCell><TableCell>{i18nText("الموديل")}</TableCell><TableCell>CT</TableCell>
             <TableCell>{i18nText("الريلاي")}</TableCell><TableCell>{i18nText("آخر ظهور")}</TableCell><TableCell>RSSI</TableCell><TableCell>{i18nText("الاتصال")}</TableCell>
-            {canManage && <TableCell>{i18nText("إجراءات")}</TableCell>}
+            <TableCell>{i18nText("إجراءات")}</TableCell>
           </TableRow></TableHead>
           <TableBody>
             {rows.map((m) => {
@@ -147,8 +190,11 @@ export default function MetersPage() {
                   <TableCell dir="ltr" style={{ textAlign: "right" }}>{fmtAden(m.last_seen_at)}</TableCell>
                   <TableCell>{m.rssi ?? "-"}</TableCell>
                   <TableCell><Chip size="small" label={i18nText(online ? "متصل" : "غير متصل")} color={online ? "success" : "default"} title={i18nText("الحد:") + " " + CONNECTED_AFTER_SECONDS + " " + i18nText("ثانية")} /></TableCell>
-                  {canManage && (
-                    <TableCell>
+                  <TableCell>
+                    {canView && (
+                      <Button size="small" onClick={() => setDetailRow(m)}>{i18nText("تفاصيل")}</Button>
+                    )}
+                    {canManage && (<>
                       <Button size="small" onClick={() => { setStationSel(m.station_id); setDialog({ mode: "edit", row: m }); }}>{i18nText("تعديل")}</Button>
                       {!m.is_feeder_meter && (
                         <Button size="small" color={m.subscription_id ? "warning" : "primary"}
@@ -156,8 +202,8 @@ export default function MetersPage() {
                           {i18nText(m.subscription_id ? "فك الربط" : "ربط باشتراك")}
                         </Button>
                       )}
-                    </TableCell>
-                  )}
+                    </>)}
+                  </TableCell>
                 </TableRow>
               );
             })}
@@ -165,6 +211,42 @@ export default function MetersPage() {
           </TableBody>
         </Table>
       </TableContainer>
+      <Dialog open={!!detailRow} onClose={() => setDetailRow(null)} fullWidth maxWidth="xs">
+        <DialogTitle>{i18nText("تفاصيل العداد")} <span dir="ltr">{detailRow?.meter_serial ?? ""}</span></DialogTitle>
+        <DialogContent dividers>
+          {detailErr && <div role="alert" style={{ color: colors.danger, marginBottom: 8 }}>{detailErr}</div>}
+          {detailLoading && <Typography variant="body2">{i18nText("جارٍ التحميل...")}</Typography>}
+          {!detailLoading && !detailErr && (
+            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+              <tbody>
+                <tr><td style={{ padding: "6px 0", color: "#89978F" }}>{i18nText("القراءة الحالية")}</td>
+                  <td dir="ltr" style={{ padding: "6px 0", textAlign: "left" }}>{detailReading ? `${fmtAmount(detailReading.current_reading_kwh)} kWh` : i18nText("لا توجد قراءات")}</td></tr>
+                <tr><td style={{ padding: "6px 0", color: "#89978F" }}>{i18nText("التوقيت (عدن)")}</td>
+                  <td dir="ltr" style={{ padding: "6px 0", textAlign: "left" }}>{detailReading ? fmtDateTimeAden(detailReading.recorded_at) : "—"}</td></tr>
+                <tr><td style={{ padding: "6px 0", color: "#89978F" }}>{i18nText("الجهد (V)")}</td>
+                  <td dir="ltr" style={{ padding: "6px 0", textAlign: "left" }}>{detailReading?.voltage_ua != null ? detailReading.voltage_ua : i18nText("غير متوفر")}</td></tr>
+                <tr><td style={{ padding: "6px 0", color: "#89978F" }}>{i18nText("التيار (A)")}</td>
+                  <td dir="ltr" style={{ padding: "6px 0", textAlign: "left" }}>{detailReading?.current_ia != null ? detailReading.current_ia : i18nText("غير متوفر")}</td></tr>
+                <tr><td style={{ padding: "6px 0", color: "#89978F" }}>{i18nText("معامل القدرة")}</td>
+                  <td dir="ltr" style={{ padding: "6px 0", textAlign: "left" }}>{detailReading?.power_factor != null ? detailReading.power_factor : i18nText("غير متوفر")}</td></tr>
+                <tr><td style={{ padding: "6px 0", color: "#89978F" }}>{i18nText("آخر ظهور")}</td>
+                  <td dir="ltr" style={{ padding: "6px 0", textAlign: "left" }}>{fmtAden(detailRow?.last_seen_at)}</td></tr>
+                <tr><td style={{ padding: "6px 0", color: "#89978F" }}>{i18nText("الاتصال")}</td>
+                  <td style={{ padding: "6px 0" }}><Chip size="small" color={isMeterConnected(detailRow?.last_seen_at ?? null, Date.now()) ? "success" : "default"}
+                    label={i18nText(isMeterConnected(detailRow?.last_seen_at ?? null, Date.now()) ? "متصل" : "غير متصل")} /></td></tr>
+                <tr><td style={{ padding: "6px 0", color: "#89978F" }}>{i18nText("الاشتراك")}</td>
+                  <td dir="ltr" style={{ padding: "6px 0", textAlign: "left" }}>{detailSub ? detailSub.account_number : i18nText("غير مرتبط")}</td></tr>
+                <tr><td style={{ padding: "6px 0", color: "#89978F" }}>{i18nText("المشترك")}</td>
+                  <td style={{ padding: "6px 0" }}>{detailSubscriber ? detailSubscriber.full_name : (detailRow?.subscription_id ? "—" : i18nText("غير مرتبط"))}</td></tr>
+              </tbody>
+            </table>
+          )}
+          <Typography variant="caption" display="block" sx={{ mt: 1, color: "#89978F" }}>
+            {i18nText("قياسات الطور الواحد فقط؛ القيم غير المسجلة تُعرض «غير متوفر».")}
+          </Typography>
+        </DialogContent>
+        <DialogActions><Button onClick={() => setDetailRow(null)}>{i18nText("إغلاق")}</Button></DialogActions>
+      </Dialog>
       <FormDialog open={!!dialog}
         title={dialog?.mode === "create" ? "إضافة عداد" : dialog?.mode === "edit" ? "تعديل عداد" : dialog?.row?.subscription_id ? "فك ربط العداد" : "ربط العداد باشتراك"}
         fields={fields}

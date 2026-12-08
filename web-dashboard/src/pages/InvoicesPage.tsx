@@ -1,8 +1,9 @@
 // شاشة الفوترة (4-C): إصدار من قراءة بمعاينة وتأكيد، قائمة بفلاتر، تفاصيل، وإلغاء بسبب إلزامي.
-import { Alert, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from "@mui/material";
+import { Alert, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Paper, Tab, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tabs, TextField, Typography } from "@mui/material";
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "../auth";
 import { InvoiceBreakdown, type InvoiceLike } from "../components/InvoiceBreakdown";
+import { MeterAccountsTab } from "../components/MeterAccountsTab";
 import { Notifier, type Notice } from "../components/Notifier";
 import { api, hasPermission } from "../lib/api";
 import { INVOICE_STATUS, fmtAmount, fmtDateAden, fmtRiyal } from "../lib/day4";
@@ -44,6 +45,8 @@ export default function InvoicesPage() {
   const readings = useResourceList<Reading>("/api/v1/readings/?limit=200");
   const meters = useResourceList<Meter>("/api/v1/meters/?limit=200");
   const [notice, setNotice] = useState<Notice | null>(null);
+  // G4: تبويبان — «الفواتير» (المحتوى الحالي كما هو) و«حسابات العدادات».
+  const [tab, setTab] = useState(0);
 
   const subMap = useMemo(() => Object.fromEntries(subs.rows.map((s) => [s.subscription_id, s])), [subs.rows]);
   const subscriberName = useMemo(() => Object.fromEntries(subscribers.rows.map((s) => [s.subscriber_id, s.full_name])), [subscribers.rows]);
@@ -138,6 +141,12 @@ export default function InvoicesPage() {
           {canIssue && <Button variant="outlined" onClick={() => { setBatchPeriod(""); setBatchResult(null); setBatchErr(""); setBatchOpen(true); }}>{i18nText("إصدار جماعي")}</Button>}
         </div>
       </div>
+      <Tabs value={tab} onChange={(_event, value: number) => setTab(value)} sx={{ mb: 2 }}>
+        <Tab label={i18nText("الفواتير")} />
+        <Tab label={i18nText("حسابات العدادات")} />
+      </Tabs>
+      {tab === 1 && <MeterAccountsTab />}
+      {tab === 0 && (<>
       <div className="module-metrics">
         <article className="module-metric"><span className="module-metric-label">{i18nText("قيمة الفواتير المعروضة")}</span><strong>{fmtRiyal(invoiceValue)}</strong><span className="module-metric-note">{i18nText("إجمالي السجلات بعد الفلترة")}</span></article>
         <article className="module-metric"><span className="module-metric-label">{i18nText("إجمالي الفواتير")}</span><strong>{filtered.length}</strong><span className="module-metric-note">{i18nText("فاتورة ضمن القائمة")}</span></article>
@@ -270,6 +279,7 @@ export default function InvoicesPage() {
           <Button color="error" variant="contained" disabled={busy || !reason.trim()} onClick={() => void doVoid()}>{i18nText("تأكيد الإلغاء")}</Button>
         </DialogActions>
       </Dialog>
+      </>)}
       <Notifier notice={notice} onClose={() => setNotice(null)} />
     </div>
   );

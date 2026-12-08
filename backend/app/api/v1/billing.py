@@ -7,7 +7,7 @@ from app.schemas.payment import CashPaymentCreate, InvoiceBalance, PaymentOut
 from app.services.payment_service import PaymentService
 from app.policies.rbac import AuthContext, require_permission
 from app.schemas.billing_period import BillingPeriodCreate, BillingPeriodOut, BillingPeriodUpdate
-from app.schemas.invoice import InvoiceBatchIssue, InvoiceBatchResult, InvoiceIssue, InvoiceOut, InvoiceVoid
+from app.schemas.invoice import InvoiceBatchIssue, InvoiceBatchResult, InvoiceIssue, InvoiceOut, InvoiceVoid, MeterAccountRow
 from app.schemas.reading import ManualReadingCreate, ReadingOut
 from app.services.billing_period_service import BillingPeriodService
 from app.services.invoice_service import InvoiceService
@@ -120,6 +120,15 @@ def issue_invoices_batch(
 ):
     """إصدار جماعي لفترة واحدة (M3): {issued_count, skipped, errors}."""
     return service.issue_batch(payload, context)
+
+
+@invoices_router.get("/meter-accounts", response_model=list[MeterAccountRow])
+def meter_accounts(
+    context: AuthContext = Depends(require_permission("invoices.view")),
+    service: InvoiceService = Depends(get_invoice_service),
+):
+    """G4: حسابات العدادات (قراءة فقط) — لكل اشتراك فعّال مربوط بعداد."""
+    return service.meter_accounts(context)
 
 
 @invoices_router.get("/{invoice_id}", response_model=InvoiceOut)

@@ -78,3 +78,9 @@
   3. عند إعادة ضبط العرض: `scripts/demo_reset.sql` (يولّده `demo_cycle reset` — حذف معرفي مرتّب، لا يلمس `users`).
   4. تشغيل `demo-seed.bat` / `demo-reset.bat` من جهاز ويندوز المالك (يتطلب بريد المحصل عبر `PSS_DEMO_COLLECTOR_EMAIL`).
 - **مقترح الجولة القادمة:** تجربة الشاشتين الجديدتين بحساب يملك `users.*` و`settings.manage` (مثلاً `test_admin`)، ثم جولة دورة العرض الكاملة seed→verify→reset على جهاز المالك.
+
+## الفجوات الست مع الزميل (2026-12-07) — arena/peer-gaps
+- **التسليم:** فرع `arena/peer-gaps` فوق `61af0bd` بستة commits منفصلة (G1 `d840c2d` · G2 `df20ade` · G3 `e33795b` · G4 `77f7fc1` · G5 `596160d` · G6 `f76fd6b`) + ملف الخطوة `project-docs/steps/day8/peer-gaps.md` (التفاصيل والقرارات وما لم يُتحقَّق منه). PR جديد إلى `arena/pre-defense-pack` (غير مدمج).
+- **الأرقام النهائية:** باكند **161/161** · محكي **34/34** · واجهة **46/46** · tsc نظيف · build ناجح (خط الأساس كان 148/34/42 — أُضيف 13 اختبارًا: 2 G3 + 7 G4 + 2 G5 + 2 G6، و4 vitest: G1+G2).
+- **التغييرات الوحيدة على الباكند:** `ReadingOut` +3 حقول nullable (G3) · `GET /invoices/meter-accounts` (G4) ·3 مفاتيح جديدة في `/reports/details` (G5). لا DDL ولا تغيير صلاحيات ولا تغيير مسارات قائمة.
+- **بانتظار «موافق» كما هو:** منح `meters.manage` و`phase9_subscriber_self` و`demo_reset.sql` وسكربتات العرض — لم تُلمس.

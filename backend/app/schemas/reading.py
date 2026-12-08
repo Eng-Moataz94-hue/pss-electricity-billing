@@ -32,3 +32,7 @@ class ReadingOut(BaseModel):
     is_exceptional: bool | None
     exception_reason: str | None
     recorded_at: datetime | None
+    # G3: قياسات الطور الواحد المخزّنة (تُترك null عند عدم توفرها — لا اختراع أرقام).
+    voltage_ua: Decimal | None = None
+    current_ia: Decimal | None = None
+    power_factor: Decimal | None = None

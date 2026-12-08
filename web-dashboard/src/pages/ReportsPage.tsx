@@ -7,6 +7,7 @@ import { fmtAmount, fmtRiyal } from "../lib/day4";
 import { currentI18nLanguage, i18nText } from "../i18n";
 import { useResourceList } from "../lib/useResourceList";
 import { colors } from "../design/tokens";
+import { ALERT_TYPE } from "./AlertsPage";
 
 interface Details {
   consumption_by_day: { day: string; kwh: string }[];
@@ -16,6 +17,10 @@ interface Details {
   complaints_by_status: Record<string, number>;
   issues_by_status: Record<string, number>;
   top_consumers: { subscriber_code: string; full_name: string; kwh: string }[];
+  // G5: مفاتيح جديدة — القديمة أعلاه كما هي.
+  collection_rate?: string;
+  consumption_by_box?: { box_code: string | null; kwh: string }[];
+  alerts_summary?: { alert_type: string; open: number; resolved: number }[];
 }
 interface Period { period_id: string; period_code: string }
 // تسلسل فئات من لوحة «غرفة التشغيل» (عناصر رسومية كبيرة، لذا يسمح بلون المؤشر).
@@ -120,6 +125,44 @@ export default function ReportsPage() {
         <TableBody>
           {data.overdue_invoices.map((o) => <TableRow key={o.invoice_number}><TableCell dir="ltr" style={{ textAlign: "right" }}>{o.invoice_number}</TableCell><TableCell dir="ltr" style={{ textAlign: "right" }}>{fmtRiyal(o.remaining)}</TableCell><TableCell dir="ltr" style={{ textAlign: "right" }}>{o.due_date}</TableCell></TableRow>)}
           {data.overdue_invoices.length === 0 && <TableRow><TableCell colSpan={3}>{i18nText("لا متأخرات")}</TableCell></TableRow>}
+        </TableBody>
+      </Table></TableContainer>
+
+      {/* G5: ثلاث بلوكات جديدة أسفل المحتوى — الطباعة والتصدير أعلاه لم تتغير. */}
+      <div className="module-metrics" style={{ marginTop: 24 }}>
+        <article className="module-metric">
+          <span className="module-metric-label">{i18nText("نسبة التحصيل")}</span>
+          <strong className="module-tone-success">{data.collection_rate ?? "0.00"}%</strong>
+          <span className="module-metric-note">{i18nText("المحصّل ÷ إجمالي الفواتير غير الملغاة للفترة المختارة")}</span>
+        </article>
+      </div>
+
+      <Typography variant="h6" sx={{ mt: 3, mb: 1 }}>{i18nText("الاستهلاك حسب صندوق التوزيع")}</Typography>
+      <TableContainer component={Paper}><Table size="small">
+        <TableHead><TableRow><TableCell>{i18nText("الصندوق")}</TableCell><TableCell>kWh</TableCell></TableRow></TableHead>
+        <TableBody>
+          {(data.consumption_by_box ?? []).map((b, idx) => (
+            <TableRow key={b.box_code ?? `none-${idx}`}>
+              <TableCell dir="ltr" style={{ textAlign: "right" }}>{b.box_code ?? i18nText("غير مصنّف")}</TableCell>
+              <TableCell dir="ltr" style={{ textAlign: "right" }}>{fmtAmount(b.kwh)}</TableCell>
+            </TableRow>
+          ))}
+          {(data.consumption_by_box ?? []).length === 0 && <TableRow><TableCell colSpan={2}>{i18nText("لا توجد بيانات")}</TableCell></TableRow>}
+        </TableBody>
+      </Table></TableContainer>
+
+      <Typography variant="h6" sx={{ mt: 3, mb: 1 }}>{i18nText("ملخص التنبيهات")}</Typography>
+      <TableContainer component={Paper}><Table size="small">
+        <TableHead><TableRow><TableCell>{i18nText("النوع")}</TableCell><TableCell>{i18nText("مفتوح")}</TableCell><TableCell>{i18nText("محلول")}</TableCell></TableRow></TableHead>
+        <TableBody>
+          {(data.alerts_summary ?? []).map((a) => (
+            <TableRow key={a.alert_type}>
+              <TableCell>{ALERT_TYPE[a.alert_type] ? i18nText(ALERT_TYPE[a.alert_type]) : a.alert_type}</TableCell>
+              <TableCell>{a.open}</TableCell>
+              <TableCell>{a.resolved}</TableCell>
+            </TableRow>
+          ))}
+          {(data.alerts_summary ?? []).length === 0 && <TableRow><TableCell colSpan={3}>{i18nText("لا توجد بيانات")}</TableCell></TableRow>}
         </TableBody>
       </Table></TableContainer>
     </div>

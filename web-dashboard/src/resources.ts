@@ -66,6 +66,10 @@ export const RESOURCES: ResourceConfig[] = [
     columns: [{ key: "alert_type", label: "النوع" }, { key: "severity", label: "الخطورة" }, { key: "message", label: "الرسالة" }, { key: "is_resolved", label: "محلولة", kind: "bool" }, { key: "created_at", label: "التاريخ", kind: "date" }],
     actions: [{ label: "تم الحل", permission: "alerts.manage", path: (r) => `/api/v1/alerts/${r.alert_id}/resolve`,
       fields: [{ name: "resolution_note", label: "ملاحظة" }], show: (r) => !r.is_resolved }] },
+  { slug: "users", title: "إدارة المستخدمين", endpoint: "/api/v1/users/", permission: "users.view", idKey: "user_id",
+    columns: [{ key: "username", label: "اسم المستخدم" }, { key: "full_name", label: "الاسم" }, { key: "user_type", label: "النوع" }, { key: "status", label: "الحالة" }] },
+  { slug: "roles", title: "مصفوفة الأدوار والصلاحيات", endpoint: "/api/v1/rbac/roles", permission: "settings.manage", idKey: "role_id",
+    columns: [{ key: "role_code", label: "رمز الدور" }, { key: "role_name", label: "الاسم" }] },
 ];
 
 /** Convert form strings into a JSON body: numbers for number fields, empty optionals dropped. */

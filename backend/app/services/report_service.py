@@ -1,6 +1,6 @@
 from decimal import Decimal
 
-from sqlalchemy import func, text
+from sqlalchemy import and_, case, func, text
 from sqlalchemy.orm import Session
 
 from app.models.invoice import Invoice
@@ -28,7 +28,8 @@ class ReportService:
         scoped = scoped_station_ids(context)
         q = lambda model, *cols: self._scope(self.db.query(*cols).select_from(model), model, station_id, scoped)
 
-        invoice_rows = q(Invoice, Invoice.status, func.count(), func.coalesce(func.sum(Invoice.total_amount), 0)).group_by(Invoice.status).all()
+        derived = derived_status_case()
+        invoice_rows = q(Invoice, derived, func.count(), func.coalesce(func.sum(Invoice.total_amount), 0)).group_by(derived).all()
         return {
             "meters": q(Meter, func.count()).scalar(),
             "subscribers": q(Subscriber, func.count()).scalar(),
@@ -36,11 +37,23 @@ class ReportService:
             "invoices_by_status": {
                 (status or "unknown"): {"count": count, "total": str(Decimal(total))}
                 for status, count, total in invoice_rows
-            },
+            },  # المتأخر مشتق عند القراءة: issued وتاريخ الاستحقاق ماضٍ تُعرض overdue (M4)
             "open_alerts": q(Alert, func.count()).filter((Alert.is_resolved.is_(None)) | (Alert.is_resolved.is_(False))).scalar(),
             "open_complaints": q(Complaint, func.count()).filter(Complaint.status.in_(["open", "in_progress"])).scalar(),
             "open_issues": q(TechnicalIssue, func.count()).filter(TechnicalIssue.status.in_(["open", "in_progress"])).scalar(),
         }
+
+
+def derived_status_case():
+    """تعبير SQL لحالة الفاتورة المشتقة في قواميس التقارير (M4).
+
+    المتأخر = فاتورة issued و due_date < CURRENT_DATE → تُعرض overdue.
+    يُشتق عند القراءة فقط: لا UPDATE ولا تغيير مخزّن في القاعدة.
+    """
+    return case(
+        (and_(Invoice.status == "issued", Invoice.due_date < func.current_date()), "overdue"),
+        else_=func.coalesce(Invoice.status, "unknown"),
+    )
 
 
 def decimal_str(value) -> str:
@@ -89,9 +102,10 @@ class DetailedReports:
         due = run("SELECT COALESCE(SUM(i.total_amount), 0) FROM invoices i WHERE i.status <> 'void'" + sc_i + per_i, {**p_i, **per})[0][0]
         collected = run("SELECT COALESCE(SUM(pa.allocated_amount), 0) FROM payment_allocations pa JOIN invoices i ON i.invoice_id = pa.invoice_id "
                         "WHERE i.status <> 'void'" + sc_i + per_i, {**p_i, **per})[0][0]
+        # المتأخر (M4): اشتقاق عند القراءة — issued (أو overdue مخزّنة) وتاريخ الاستحقاق ماضٍ.
         overdue = run("SELECT i.invoice_number, i.total_amount - COALESCE((SELECT SUM(pa.allocated_amount) FROM payment_allocations pa "
                       "WHERE pa.invoice_id = i.invoice_id), 0) AS rem, i.due_date FROM invoices i "
-                      "WHERE i.status IN ('issued','partially_paid','overdue') AND i.due_date < CURRENT_DATE" + sc_i + per_i + " ORDER BY i.due_date", {**p_i, **per})
+                      "WHERE i.status IN ('issued','overdue') AND i.due_date < CURRENT_DATE" + sc_i + per_i + " ORDER BY i.due_date", {**p_i, **per})
         complaints = run("SELECT COALESCE(c.status,'unknown'), COUNT(*) FROM complaints c WHERE TRUE" + sc_c + " GROUP BY 1", p_c)
         issues = run("SELECT COALESCE(t.status,'unknown'), COUNT(*) FROM technical_issues t WHERE TRUE" + sc_t + " GROUP BY 1", p_t)
         top = run("SELECT sb.subscriber_code, sb.full_name, COALESCE(SUM(r.consumed_kwh), 0) AS kwh FROM meter_readings r "

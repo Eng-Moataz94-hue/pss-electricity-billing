@@ -7,7 +7,7 @@ from app.schemas.payment import CashPaymentCreate, InvoiceBalance, PaymentOut
 from app.services.payment_service import PaymentService
 from app.policies.rbac import AuthContext, require_permission
 from app.schemas.billing_period import BillingPeriodCreate, BillingPeriodOut, BillingPeriodUpdate
-from app.schemas.invoice import InvoiceIssue, InvoiceOut, InvoiceVoid
+from app.schemas.invoice import InvoiceBatchIssue, InvoiceBatchResult, InvoiceIssue, InvoiceOut, InvoiceVoid
 from app.schemas.reading import ManualReadingCreate, ReadingOut
 from app.services.billing_period_service import BillingPeriodService
 from app.services.invoice_service import InvoiceService
@@ -110,6 +110,16 @@ def issue_invoice(
     service: InvoiceService = Depends(get_invoice_service),
 ):
     return service.issue(payload, context)
+
+
+@invoices_router.post("/issue-batch", response_model=InvoiceBatchResult, status_code=201)
+def issue_invoices_batch(
+    payload: InvoiceBatchIssue,
+    context: AuthContext = Depends(require_permission("invoices.issue")),
+    service: InvoiceService = Depends(get_invoice_service),
+):
+    """إصدار جماعي لفترة واحدة (M3): {issued_count, skipped, errors}."""
+    return service.issue_batch(payload, context)
 
 
 @invoices_router.get("/{invoice_id}", response_model=InvoiceOut)

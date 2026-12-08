@@ -17,6 +17,10 @@ class SubscriberRepository:
     def get(self, subscriber_id: uuid.UUID) -> Subscriber | None:
         return self.db.get(Subscriber, subscriber_id)
 
+    def find_by_user_id(self, user_id: uuid.UUID) -> Subscriber | None:
+        """المشترك المرتبط بحساب مستخدم (R4: حلقة الخدمة الذاتية عبر user_id)."""
+        return self.db.query(Subscriber).filter(Subscriber.user_id == user_id).first()
+
     def get_or_404(self, subscriber_id: uuid.UUID) -> Subscriber:
         subscriber = self.get(subscriber_id)
         if subscriber is None:

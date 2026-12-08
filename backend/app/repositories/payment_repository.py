@@ -43,6 +43,18 @@ class PaymentRepository:
         total = query.count()
         return query.order_by(Payment.paid_at.desc().nullslast()).offset(skip).limit(limit).all(), total
 
+    def list_for_invoice_ids(self, invoice_ids) -> list:
+        """دفعات مخصّصة لفواتير محددة (R4: خدمة المشترك — عبر تخصيصات الدفع)."""
+        if not invoice_ids:
+            return []
+        return (
+            self.db.query(Payment)
+            .join(PaymentAllocation, PaymentAllocation.payment_id == Payment.payment_id)
+            .filter(PaymentAllocation.invoice_id.in_(list(invoice_ids)))
+            .order_by(Payment.paid_at.desc().nullslast())
+            .all()
+        )
+
     def commit(self) -> None:
         commit_or_conflict(self.db)
 

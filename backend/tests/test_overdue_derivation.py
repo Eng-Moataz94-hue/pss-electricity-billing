@@ -217,7 +217,8 @@ class CaptureDB:
         self.sqls = []
     def execute(self, sql, params=None):
         self.sqls.append(str(sql))
-        return _Rows(self.results.pop(0))
+        # متسامح مع الاستعلامات المضافة لاحقًا (G5): نتائج فارغة لما لم يُزوَّد.
+        return _Rows(self.results.pop(0) if self.results else [])
 
 
 def test_details_overdue_dictionary_uses_issued_and_past_due_only():

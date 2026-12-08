@@ -61,6 +61,15 @@ def decimal_str(value) -> str:
     return str(Decimal(str(value if value is not None else 0)))
 
 
+def collection_rate_percent(due_total, collected_total) -> Decimal:
+    """نسبة التحصيل % (G5): محصّل ÷ إجمالي غير الملغى × 100 — منزلتان، القسمة على صفر = 0."""
+    due = Decimal(str(due_total or 0))
+    if due == 0:
+        return Decimal("0.00")
+    rate = (Decimal(str(collected_total or 0)) / due) * 100
+    return rate.quantize(Decimal("0.01"))
+
+
 def revenue_summary(due_total, collected_total) -> dict:
     due = Decimal(str(due_total or 0))
     collected = Decimal(str(collected_total or 0))
@@ -112,6 +121,16 @@ class DetailedReports:
                   "JOIN meters m ON m.meter_id = r.meter_id JOIN subscriptions s ON s.subscription_id = m.subscription_id "
                   "JOIN subscribers sb ON sb.subscriber_id = s.subscriber_id WHERE TRUE" + sc_r + per_r +
                   " GROUP BY sb.subscriber_code, sb.full_name ORDER BY kwh DESC LIMIT 5", {**p_r, **per})
+        # ---- G5: ثلاث مفاتيح جديدة فقط — المفاتيح القديمة أعلاه لم تُمس ----
+        sc_a, p_a = self._scope_sql(station_id, scoped, "a")
+        by_box = run("SELECT b.box_code, COALESCE(SUM(r.consumed_kwh), 0) FROM meter_readings r "
+                     "LEFT JOIN meters m ON m.meter_id = r.meter_id "
+                     "LEFT JOIN distribution_boxes b ON b.box_id = m.box_id "
+                     "WHERE TRUE" + sc_r + per_r + " GROUP BY b.box_code ORDER BY 2 DESC NULLS LAST", {**p_r, **per})
+        alerts_rows = run("SELECT COALESCE(a.alert_type, 'unknown'), "
+                          "SUM(CASE WHEN a.is_resolved IS TRUE THEN 0 ELSE 1 END), "
+                          "SUM(CASE WHEN a.is_resolved IS TRUE THEN 1 ELSE 0 END) "
+                          "FROM alerts a WHERE TRUE" + sc_a + " GROUP BY 1 ORDER BY 1", p_a)
         return {
             "consumption_by_day": [{"day": str(d), "kwh": decimal_str(k)} for d, k in daily],
             "consumption_by_period": [{"period": c, "kwh": decimal_str(k)} for c, k in by_period],
@@ -120,4 +139,9 @@ class DetailedReports:
             "complaints_by_status": {k: n for k, n in complaints},
             "issues_by_status": {k: n for k, n in issues},
             "top_consumers": [{"subscriber_code": c, "full_name": n, "kwh": decimal_str(k)} for c, n, k in top],
+            # G5: نسبة التحصيل % (منزلتان، القسمة على صفر = 0)، الاستهلاك حسب الصندوق تنازليًا، ملخص التنبيهات.
+            "collection_rate": decimal_str(collection_rate_percent(due, collected)),
+            "consumption_by_box": [{"box_code": c, "kwh": decimal_str(k)} for c, k in by_box],
+            "alerts_summary": [{"alert_type": t, "open": int(o or 0), "resolved": int(d or 0)}
+                               for t, o, d in alerts_rows],
         }

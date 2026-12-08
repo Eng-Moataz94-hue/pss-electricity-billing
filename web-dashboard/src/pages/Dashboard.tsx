@@ -7,6 +7,7 @@ import { CONNECTED_AFTER_SECONDS, isMeterConnected } from "../lib/day3";
 import { fmtAmount, fmtDateTimeAden } from "../lib/day4";
 import { currentI18nLanguage, i18nText } from "../i18n";
 import { POLL_MS, useResourceList } from "../lib/useResourceList";
+import { FEED_LIMIT, FEED_POLL_MS, pickLatestReadings } from "../lib/readingsFeed";
 
 interface Summary {
   meters: number;
@@ -167,12 +168,16 @@ function NetworkHealth({ meters, now }: { meters: Meter[]; now: number }) {
   );
 }
 
-function LatestReadings({ readings, serial }: { readings: Reading[]; serial: Record<string, string> }) {
-  const latest = [...readings].sort((a, b) => Date.parse(b.recorded_at ?? "0") - Date.parse(a.recorded_at ?? "0")).slice(0, 6);
+function LatestReadings({ readings, serial, updatedAt }: { readings: Reading[]; serial: Record<string, string>; updatedAt: number | null }) {
+  const latest = pickLatestReadings(readings, FEED_LIMIT);
   return (
     <section className="panel">
       <div className="panel-header">
-        <div><div className="panel-title">{i18nText("أحدث القراءات")}</div><div className="panel-subtitle">{i18nText("آخر بيانات وصلت إلى سجل القراءات")}</div></div>
+        <div>
+          <div className="panel-title">{i18nText("آخر القراءات الواردة")}</div>
+          <div className="panel-subtitle">{i18nText("آخر بيانات وصلت إلى سجل القراءات")}</div>
+          <div className="panel-subtitle">{updatedAt ? i18nText("آخر تحديث") + ": " + fmtDateTimeAden(new Date(updatedAt).toISOString()) : i18nText("جارٍ التحديث")}</div>
+        </div>
         <Link className="panel-link" to="/readings">{i18nText("فتح سجل القراءات")} <Icon name="arrow" size={13} /></Link>
       </div>
       {latest.length ? <div style={{ overflowX: "auto" }}>
@@ -253,6 +258,8 @@ export default function Dashboard() {
   const meters = useResourceList<Meter>("/api/v1/meters/?limit=200", POLL_MS);
   const readings = useResourceList<Reading>("/api/v1/readings/?limit=200", POLL_MS);
   const alerts = useResourceList<AlertRow>("/api/v1/alerts/?limit=200", POLL_MS);
+  // G2: تغذية «آخر القراءات الواردة» — تحديث كل 10 ثوانٍ والصفحة ظاهرة فقط (useResourceList يتجاهل التبويب المخفي).
+  const feed = useResourceList<Reading>(`/api/v1/readings/?limit=${FEED_LIMIT}`, FEED_POLL_MS);
 
   async function loadSummary() {
     try {
@@ -353,8 +360,8 @@ export default function Dashboard() {
       </div>
 
       <div className="dashboard-grid-bottom">
-        <LatestReadings readings={readings.rows} serial={serial} />
-        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        {canRead && <LatestReadings readings={feed.rows} serial={serial} updatedAt={feed.updatedAt} />}
+        <div style={{ display: "flex", flexDirection: "column", gap: 14, gridColumn: canRead ? undefined : "1 / -1" }}>
           <AlertsPanel alerts={alerts.rows} serial={serial} />
           {data && <InvoiceStatusPanel summary={data} />}
         </div>

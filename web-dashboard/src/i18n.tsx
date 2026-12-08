@@ -201,6 +201,8 @@ const EN = new Map<string, string>([
   ["العدادات المتصلة حاليًا", "Currently Connected Meters"],
   ["التنبيهات المفتوحة", "Open Alerts"],
   ["أحدث القراءات", "Latest Readings"],
+  ["آخر القراءات الواردة", "Latest Incoming Readings"],
+  ["آخر تحديث", "Last update"],
   ["آخر بيانات وصلت إلى سجل القراءات", "Most recent data received in the readings log"],
   ["منحنى الاستهلاك", "Consumption Trend"],
   ["الاستهلاك المسجل خلال الأيام الظاهرة — وفق القراءات المحفوظة", "Recorded consumption for the displayed days, based on saved readings"],

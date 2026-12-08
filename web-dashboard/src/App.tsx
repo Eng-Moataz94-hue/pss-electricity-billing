@@ -29,6 +29,8 @@ import UsersPage from "./pages/UsersPage";
 import RolesMatrixPage from "./pages/RolesMatrixPage";
 import { RESOURCES } from "./resources";
 import { i18nText, useI18n } from "./i18n";
+import { alertBadgeText } from "./lib/alerts";
+import { useOpenAlerts } from "./lib/useOpenAlerts";
 
 const SPECIAL: Record<string, () => JSX.Element> = {
   stations: StationsPage, areas: AreasPage, boxes: BoxesPage, tariffs: TariffsPage,
@@ -82,6 +84,9 @@ function AppSidebar({ mobile, open, onClose, currentPath }: { mobile: boolean; o
   const visible = RESOURCES.filter((r) => hasPermission(me, r.permission));
   const bySlug = Object.fromEntries(visible.map((r) => [r.slug, r]));
   const initials = (me?.full_name ?? "PSS").trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("");
+  // G1: شارة عدد التنبيهات المفتوحة على بند «الإنذارات» — تتحدث دوريًا كل POLL_MS.
+  const alerts = useOpenAlerts(hasPermission(me, "alerts.view"));
+  const alertsBadge = alertBadgeText(alerts.count, alerts.capped);
   return (
     <>
       {mobile && open && <button className="sidebar-backdrop" aria-label={i18nText("إغلاق القائمة")} onClick={onClose} />}
@@ -102,7 +107,13 @@ function AppSidebar({ mobile, open, onClose, currentPath }: { mobile: boolean; o
             {items.map((item) => (
               <Link key={item.slug} to={"/" + item.slug} onClick={onClose}
                 className={"sidebar-link" + (currentPath === "/" + item.slug ? " active" : "")}>
-                <span className="sidebar-link-icon"><Glyph name={item.slug} /></span><span>{i18nText(item.title)}</span>
+                <span className="sidebar-link-icon"><Glyph name={item.slug} /></span>
+                <span className="sidebar-link-label">{i18nText(item.title)}</span>
+                {item.slug === "alerts" && alertsBadge && (
+                  <span className="sidebar-badge" aria-label={i18nText("عدد التنبيهات المفتوحة")} title={i18nText("عدد التنبيهات المفتوحة")}>
+                    {alertsBadge}
+                  </span>
+                )}
               </Link>
             ))}
           </section>;

@@ -57,6 +57,15 @@ a { color: inherit; }
 .sidebar-link.active { color: #F8FFF7; background: #1A3B3F; border-color: rgba(185,239,117,.10); box-shadow: inset -3px 0 0 var(--pss-mint); }
 .sidebar-link.active .sidebar-link-icon { color: var(--pss-mint); }
 .sidebar-link-icon { width: 19px; height: 19px; flex: 0 0 auto; color: #86A09A; }
+.sidebar-link-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* G1: شارة عدد التنبيهات المفتوحة على بند «الإنذارات» في القائمة الجانبية. */
+.sidebar-badge {
+  margin-inline-start: auto; min-width: 21px; height: 19px; padding: 0 6px; display: inline-flex;
+  align-items: center; justify-content: center; border-radius: 7px; direction: ltr;
+  color: #3A1414; background: #F3A9A0; font-family: Inter, sans-serif; font-size: 10.5px; font-weight: 800;
+  font-variant-numeric: tabular-nums; line-height: 1;
+}
+.sidebar-link.active .sidebar-badge { color: #3A1414; background: #F7BDB3; }
 .sidebar-bottom { margin-top: auto; padding-top: 20px; }
 .sim-mode-card {
   padding: 14px; margin: 8px 3px 15px; border-radius: 14px; border: 1px solid rgba(185,239,117,.14);

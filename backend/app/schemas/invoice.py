@@ -37,6 +37,30 @@ class InvoiceBatchResult(BaseModel):
     errors: list[InvoiceBatchSkip]
 
 
+class MeterAccountRow(BaseModel):
+    """G4: صف حساب عداد — قراءة فقط. القيم التقديرية موسومة ولا تُصدر فاتورة."""
+
+    subscription_id: UUID
+    station_id: UUID
+    account_number: str
+    subscriber_id: UUID | None = None
+    subscriber_name: str | None = None
+    meter_id: UUID
+    meter_serial: str
+    last_reading_kwh: Decimal | None = None
+    last_reading_at: datetime | None = None
+    last_invoiced_reading_kwh: Decimal | None = None
+    last_invoiced_at: datetime | None = None
+    unbilled_kwh: Decimal = Decimal("0")
+    estimated_amount: Decimal = Decimal("0")
+    arrears_amount: Decimal = Decimal("0")
+    paid_amount: Decimal = Decimal("0")
+    total_due_amount: Decimal = Decimal("0")
+    issue_reading_id: UUID | None = None
+    issue_period_id: UUID | None = None
+    issue_reason: str | None = None  # None = قابل للإصدار | already_invoiced | no_reading
+
+
 class InvoiceOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

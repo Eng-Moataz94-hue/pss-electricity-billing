@@ -2,15 +2,16 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
 
-from app.api.v1.deps import get_billing_period_service, get_invoice_service, get_payment_service, get_reading_service
+from app.api.v1.deps import get_billing_period_service, get_invoice_service, get_meter_account_service, get_payment_service, get_reading_service
 from app.schemas.payment import CashPaymentCreate, InvoiceBalance, PaymentOut
 from app.services.payment_service import PaymentService
 from app.policies.rbac import AuthContext, require_permission
 from app.schemas.billing_period import BillingPeriodCreate, BillingPeriodOut, BillingPeriodUpdate
 from app.schemas.invoice import InvoiceBatchIssue, InvoiceBatchResult, InvoiceIssue, InvoiceOut, InvoiceVoid
-from app.schemas.reading import ManualReadingCreate, ReadingOut
+from app.schemas.reading import ManualReadingCreate, MeterAccountOut, ReadingOut
 from app.services.billing_period_service import BillingPeriodService
 from app.services.invoice_service import InvoiceService
+from app.services.meter_account_service import MeterAccountService
 from app.services.reading_service import ReadingService
 
 periods_router = APIRouter(prefix="/api/v1/billing-periods", tags=["billing-periods"])
@@ -101,6 +102,21 @@ def list_invoices(
 ):
     items, _ = service.list(skip, limit, station_id, subscription_id, period_id, context)
     return items
+
+
+@invoices_router.get("/meter-accounts", response_model=list[MeterAccountOut])
+def meter_accounts(
+    station_id: UUID | None = None,
+    account_number: str | None = None,
+    only_unbilled: bool = False,
+    context: AuthContext = Depends(require_permission("invoices.view")),
+    service: MeterAccountService = Depends(get_meter_account_service),
+):
+    """G4: تبويب «حسابات العدادات» — استهلاك غير مفوتر + تقدير + متأخرات/مسدد/مطلوب.
+
+    قراءة فقط: لا يصدر فواتير ولا يكتب شيئًا. الإصدار عبر /invoices/issue الموجود.
+    """
+    return service.build(station_id, context, account_number, only_unbilled)
 
 
 @invoices_router.post("/issue", response_model=InvoiceOut, status_code=201)

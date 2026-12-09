@@ -61,6 +61,32 @@ def decimal_str(value) -> str:
     return str(Decimal(str(value if value is not None else 0)))
 
 
+def collection_rate(due_total, collected_total) -> str | None:
+    """G5: نسبة التحصيل % بنص عشري (Decimal) — لا float. None حين لا مستحق (لا قسمة على صفر)."""
+    due = Decimal(str(due_total or 0))
+    collected = Decimal(str(collected_total or 0))
+    if due <= 0:
+        return None
+    rate = (collected / due * Decimal("100")).quantize(Decimal("0.01"))
+    return str(rate)
+
+
+def alert_summary(rows) -> dict:
+    """G5: ملخص التنبيهات حسب النوع والحالة من صفوف (النوع، محلول، العدد).
+
+    الحالة النصية المتوقعة في الواجهة: open / resolved.
+    """
+    by_type: dict[str, dict[str, int]] = {}
+    totals = {"open": 0, "resolved": 0}
+    for alert_type, resolved, count in rows:
+        kind = str(alert_type or "unknown")
+        key = "resolved" if resolved else "open"
+        bucket = by_type.setdefault(kind, {"open": 0, "resolved": 0})
+        bucket[key] += int(count)
+        totals[key] += int(count)
+    return {"by_type": by_type, "totals": totals}
+
+
 def revenue_summary(due_total, collected_total) -> dict:
     due = Decimal(str(due_total or 0))
     collected = Decimal(str(collected_total or 0))
@@ -106,16 +132,34 @@ class DetailedReports:
         overdue = run("SELECT i.invoice_number, i.total_amount - COALESCE((SELECT SUM(pa.allocated_amount) FROM payment_allocations pa "
                       "WHERE pa.invoice_id = i.invoice_id), 0) AS rem, i.due_date FROM invoices i "
                       "WHERE i.status IN ('issued','overdue') AND i.due_date < CURRENT_DATE" + sc_i + per_i + " ORDER BY i.due_date", {**p_i, **per})
+        # G5: الاستهلاك حسب صندوق التوزيع (العداد غير المربوط بصندوق يُعرض «بلا صندوق»).
+        sc_r5, p_r5 = self._scope_sql(station_id, scoped, "r")
+        by_box = run("SELECT COALESCE(db.box_code, '—'), COALESCE(db.neighborhood, ''), COALESCE(SUM(r.consumed_kwh), 0) "
+                     "FROM meter_readings r JOIN meters m ON m.meter_id = r.meter_id "
+                     "LEFT JOIN distribution_boxes db ON db.box_id = m.box_id WHERE TRUE" + sc_r5 + per_r +
+                     " GROUP BY db.box_code, db.neighborhood ORDER BY 3 DESC", {**p_r5, **per})
+        # G5: ملخص التنبيهات حسب النوع والحالة (قراءة فقط، بلا تغيير أي إنذار).
+        sc_a, p_a = self._scope_sql(station_id, scoped, "a")
+        alert_rows = run("SELECT COALESCE(a.alert_type,'unknown'), COALESCE(a.is_resolved, FALSE), COUNT(*) "
+                         "FROM alerts a WHERE TRUE" + sc_a + " GROUP BY 1, 2", p_a)
         complaints = run("SELECT COALESCE(c.status,'unknown'), COUNT(*) FROM complaints c WHERE TRUE" + sc_c + " GROUP BY 1", p_c)
         issues = run("SELECT COALESCE(t.status,'unknown'), COUNT(*) FROM technical_issues t WHERE TRUE" + sc_t + " GROUP BY 1", p_t)
         top = run("SELECT sb.subscriber_code, sb.full_name, COALESCE(SUM(r.consumed_kwh), 0) AS kwh FROM meter_readings r "
                   "JOIN meters m ON m.meter_id = r.meter_id JOIN subscriptions s ON s.subscription_id = m.subscription_id "
                   "JOIN subscribers sb ON sb.subscriber_id = s.subscriber_id WHERE TRUE" + sc_r + per_r +
                   " GROUP BY sb.subscriber_code, sb.full_name ORDER BY kwh DESC LIMIT 5", {**p_r, **per})
+        revenue = revenue_summary(due, collected)
         return {
             "consumption_by_day": [{"day": str(d), "kwh": decimal_str(k)} for d, k in daily],
+            # G5: نسبة التحصيل % = المحصّل ÷ المستحق (نص عشري، لا float؛ None إن كان المستحق صفرًا).
+            "collection_rate": collection_rate(revenue["due"], revenue["collected"]),
+            "consumption_by_box": [
+                {"box_code": code, "neighborhood": hood or None, "kwh": decimal_str(kwh)}
+                for code, hood, kwh in by_box
+            ],
+            "alerts_summary": alert_summary(alert_rows),
             "consumption_by_period": [{"period": c, "kwh": decimal_str(k)} for c, k in by_period],
-            "revenue": revenue_summary(due, collected),
+            "revenue": revenue,
             "overdue_invoices": [{"invoice_number": n, "remaining": decimal_str(rem), "due_date": str(dd)} for n, rem, dd in overdue],
             "complaints_by_status": {k: n for k, n in complaints},
             "issues_by_status": {k: n for k, n in issues},

@@ -121,3 +121,31 @@
 - OpenAPI حي: 55 مسارًا (project-docs/reference/openapi.json).
 - سيناريوهات الدورة المالية الحية (أيام 3-6): إصدار فاتورة بالشرائح ولقطة التعرفة → دفع نقدي → توزيع → رصيد → إلغاء موثق (void) بلا حذف.
 - سيناريوهات IoT الحية: تيار 20 قراءة، رسالة معطوبة مرفوضة، مكررة، متأخرة، تنبيه انحداري + 4 تنبيهات صمت حية، حل تنبيه بملاحظة.
+
+---
+
+## 2026-12-08 — فجوات G1–G6 (كامل الجناحات)
+
+| الحزمة | قبل (`61af0bd`) | بعد | الحكم |
+|---|---|---|---|
+| backend (pytest) | 148 | **171 passed** (2.66s) | +23، لا فشل |
+| mqtt-consumer (pytest) | 34 | **34 passed** (0.18s) | لم يُمس |
+| web-dashboard (vitest) | 42 | **88 passed / 14 ملف** (5.01s) | +46، لا فشل |
+| web-dashboard (tsc --noEmit) | نظيف | **نظيف** | — |
+| web-dashboard (vite build) | ناجح | **ناجح** (4.22s) | تحذير حجم الحزمة فقط، سابق الوجود |
+
+### تحقق حي في متصفح حقيقي (Chromium، 5 جولات)
+- الصفحات: الرئيسية، العدادات + نافذة تفاصيل، الفواتير (تبويب الحسابات)، التقارير، التنبيهات.
+- **صفر** أخطاء console · **صفر** pageerror · **صفر** requestfailed في كل الجولات.
+- رسائل HTTP مؤكَّدة: `auth/me` 200 · `reports/summary` 200 · `reports/details` 200 · `meters/` 200 ·
+  `invoices/meter-accounts?only_unbilled=true` 200 · `alerts/?limit=200&is_resolved=false` 200 ·
+  `readings/?limit=20` 200 · **`POST maintenance/` 201** (مع `maintenance_id` و`executed_by_user_id`).
+- قيم مطابقة للحساب اليدوي من بيانات العرض: نسبة التحصيل `1000 ÷ 2600 = 38.46%`، ومجاميع حسابات
+  العدادات 270 kWh و10,100 ريال تقديري، ومجاميع ملخص التنبيهات (2 مفتوح، 1 محلول، 3 إجمالي).
+
+### اختبارات جديدة بالاسم
+- backend: `test_g3_meter_detail.py` (6) · `test_g4_meter_accounts.py` (9 على SQLite برسم كامل) · `test_g5_report_additions.py` (8).
+- frontend: `alerts.test.ts` (5) · `incoming.test.ts` (8) · `meterDetail.test.ts` (7) ·
+  `meterAccounts.test.ts` (5) · `reportExtras.test.ts` (5) · `maintenance.test.ts` (5) ·
+  `gaps.dom.test.tsx` (DOM حقيقي عبر jsdom + testing-library: نافذة التفاصيل، تبويب الحسابات
+  بما فيه جسم `POST /invoices/issue`، واستقصاء التنبيهات).

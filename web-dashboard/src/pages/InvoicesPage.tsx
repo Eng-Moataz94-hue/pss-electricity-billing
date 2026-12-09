@@ -12,6 +12,8 @@ import { calcBill, type SlabInput } from "../lib/tariffCalc";
 import { useResourceList } from "../lib/useResourceList";
 import { downloadCsv } from "../lib/csv";
 import { colors } from "../design/tokens";
+import { MeterAccountsTab } from "../components/MeterAccountsTab";
+import { ACCOUNT_TABS, type AccountTab } from "../lib/meterAccounts";
 
 interface Invoice extends InvoiceLike {
   invoice_id: string; invoice_number: string; barcode: string; subscription_id: string; period_id: string; reading_id: string;
@@ -37,6 +39,7 @@ export default function InvoicesPage() {
   const canIssue = hasPermission(me, "invoices.issue");
   const canVoid = hasPermission(me, "invoices.void");
   const [status, setStatus] = useState(""); const [periodF, setPeriodF] = useState(""); const [subscriberF, setSubscriberF] = useState("");
+  const [tab, setTab] = useState<AccountTab>("invoices"); // G4: تبويب حسابات العدادات
   const invoices = useResourceList<Invoice>("/api/v1/invoices/?limit=200");
   const subs = useResourceList<Sub>("/api/v1/subscriptions/?limit=200");
   const subscribers = useResourceList<Subscriber>("/api/v1/subscribers/?limit=200");
@@ -138,6 +141,17 @@ export default function InvoicesPage() {
           {canIssue && <Button variant="outlined" onClick={() => { setBatchPeriod(""); setBatchResult(null); setBatchErr(""); setBatchOpen(true); }}>{i18nText("إصدار جماعي")}</Button>}
         </div>
       </div>
+      <div className="account-tabs" role="tablist">
+        {ACCOUNT_TABS.map((item) => (
+          <button key={item.value} role="tab" aria-selected={tab === item.value}
+            className={"account-tab" + (tab === item.value ? " active" : "")}
+            onClick={() => setTab(item.value)}>{i18nText(item.label)}</button>
+        ))}
+      </div>
+      {tab === "meter-accounts" ? (
+        <MeterAccountsTab canIssue={canIssue} onIssued={(message) => { setNotice({ message, severity: "success" }); invoices.reload(); }} />
+      ) : (
+      <>
       <div className="module-metrics">
         <article className="module-metric"><span className="module-metric-label">{i18nText("قيمة الفواتير المعروضة")}</span><strong>{fmtRiyal(invoiceValue)}</strong><span className="module-metric-note">{i18nText("إجمالي السجلات بعد الفلترة")}</span></article>
         <article className="module-metric"><span className="module-metric-label">{i18nText("إجمالي الفواتير")}</span><strong>{filtered.length}</strong><span className="module-metric-note">{i18nText("فاتورة ضمن القائمة")}</span></article>
@@ -176,6 +190,9 @@ export default function InvoicesPage() {
           </TableBody>
         </Table>
       </TableContainer>
+
+      </>
+      )}
 
       <Dialog open={issueOpen} onClose={() => !busy && setIssueOpen(false)} fullWidth maxWidth="sm">
         <DialogTitle>{i18nText("إصدار فاتورة من قراءة")}</DialogTitle>

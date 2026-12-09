@@ -10,5 +10,8 @@
 4. `04_OPEN_ISSUES.md`
 5. آخر إدخالات `02_PROGRESS_LOG.md`
 
-## الحالة الحالية
-المرحلة 5 مكتملة برمجيًا ومختبرة محليًا (50/50 اختبارًا): stations وareas وdistribution_boxes وtariffs/tariff_slabs وsubscribers وsubscriptions وmeters. الخطوة التالية: المرحلة 6 (MQTT Consumer والمحاكي). التحقق على القاعدة الحية وseeds معلَّقة في `04_OPEN_ISSUES.md`.
+## الحالة الحالية (2026-12-08)
+حزمة ما قبل الدفاع مكتملة، وفجوات الزملاء الست (G1–G6) منفّذة ومختبرة على فرع
+`arena/0d0c5b01-pss-electricity-billing` بأساس `61af0bd`. الاختبارات: باكند **171**، محاكي **34**،
+واجهة **88**، `tsc` نظيف، `build` ناجح. لقطات حقيقية في `steps/day8/screens/`.
+**ابدأ من `05_HANDOFF.md`** — فيه ما ثبت وما لم يُثبت وخطوات ما قبل التجميد (2026-12-10 20:00).

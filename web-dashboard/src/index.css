@@ -57,6 +57,15 @@ a { color: inherit; }
 .sidebar-link.active { color: #F8FFF7; background: #1A3B3F; border-color: rgba(185,239,117,.10); box-shadow: inset -3px 0 0 var(--pss-mint); }
 .sidebar-link.active .sidebar-link-icon { color: var(--pss-mint); }
 .sidebar-link-icon { width: 19px; height: 19px; flex: 0 0 auto; color: #86A09A; }
+.sidebar-link-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* G1: شارة عدد التنبيهات المفتوحة على بند «الإنذارات» في القائمة الجانبية. */
+.sidebar-badge {
+  margin-inline-start: auto; min-width: 21px; height: 19px; padding: 0 6px; display: inline-flex;
+  align-items: center; justify-content: center; border-radius: 7px; direction: ltr;
+  color: #3A1414; background: #F3A9A0; font-family: Inter, sans-serif; font-size: 10.5px; font-weight: 800;
+  font-variant-numeric: tabular-nums; line-height: 1;
+}
+.sidebar-link.active .sidebar-badge { color: #3A1414; background: #F7BDB3; }
 .sidebar-bottom { margin-top: auto; padding-top: 20px; }
 .sim-mode-card {
   padding: 14px; margin: 8px 3px 15px; border-radius: 14px; border: 1px solid rgba(185,239,117,.14);
@@ -197,6 +206,21 @@ a { color: inherit; }
 .reading-number { color: #1A3C2E; font: 750 11px Inter, sans-serif; direction: ltr; font-variant-numeric: tabular-nums; }
 .source-pill { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 7px; color: #087F68; background: #E9F6EF; font-size: 9px; font-weight: 800; }
 .source-pill.manual { color: #57718B; background: #EEF3F8; }
+/* G2: ملخص بطاقة «آخر القراءات الواردة» (عدّادا المصدر + دور الاستقصاء). */
+.incoming-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+.incoming-updated { color: #8B9A92; font-size: 10px; }
+/* G3: نافذة تفاصيل العداد — شبكة قيم مخزّنة ووسم «غير متوفر». */
+.meter-detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px 14px; margin-bottom: 6px; }
+.meter-detail-grid > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.meter-detail-grid span { color: #88978F; font-size: 10.5px; }
+.meter-detail-grid strong { color: #244438; font-size: 12.5px; font-weight: 700; overflow-wrap: anywhere; }
+.na-pill { display: inline-flex; padding: 3px 8px; border-radius: 6px; color: #7C8A84; background: #F1F4F2; font-size: 10px; font-weight: 750; }
+/* G4: تبويبا «الفواتير» و«حسابات العدادات» داخل شاشة الفواتير. */
+.account-tabs { display: inline-flex; gap: 4px; padding: 4px; margin-bottom: 16px; border: 1px solid var(--pss-border); border-radius: 12px; background: #F7FAF8; }
+.account-tab { border: 0; border-radius: 9px; padding: 8px 16px; color: #58705F; background: transparent; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.account-tab.active { color: #12321F; background: #FFFFFF; box-shadow: 0 1px 4px rgba(15,44,32,.10); }
+.account-tab:hover:not(.active) { color: #2C4A38; }
+.account-code { color: #8B9A92; font-size: 10px; }
 .exception-pill { display: inline-flex; padding: 4px 7px; border-radius: 6px; color: #9B681C; background: #FFF4E1; font-size: 9px; font-weight: 800; }
 .alert-mini-list { display: flex; flex-direction: column; gap: 10px; }
 .alert-mini { display: flex; align-items: flex-start; gap: 10px; padding: 11px; border: 1px solid #F0E8E4; border-radius: 11px; background: #FFFCFA; }

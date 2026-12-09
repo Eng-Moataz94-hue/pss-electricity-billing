@@ -226,7 +226,9 @@ def test_details_overdue_dictionary_uses_issued_and_past_due_only():
         [],                                    # consumption_by_period
         [(D("500"),)],                         # due
         [(D("200"),)],                         # collected
-        [("INV-1", D("300"), PAST)],           # overdue rows
+        [("INV-1", D("300"), PAST)],           # overdue rows (ترتيبه ثابت في build)
+        [],                                    # G5: consumption_by_box (بعد المتأخرات)
+        [],                                    # G5: alerts_summary
         [("open", 1)],                         # complaints
         [("open", 2)],                         # issues
         [],                                    # top consumers

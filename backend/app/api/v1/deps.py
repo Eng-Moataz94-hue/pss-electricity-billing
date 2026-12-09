@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.services.billing_period_service import BillingPeriodService
 from app.services.invoice_service import InvoiceService
+from app.services.meter_account_service import MeterAccountService
 from app.services.reading_service import ReadingService
 from app.services.payment_service import PaymentService
 from app.services.ops_service import AlertService, ComplaintService, IssueService, MaintenanceService, NotificationService
@@ -73,6 +74,10 @@ def get_reading_service(db: Session = Depends(get_db)) -> ReadingService:
 
 def get_invoice_service(db: Session = Depends(get_db)) -> InvoiceService:
     return InvoiceService(db)
+
+
+def get_meter_account_service(db: Session = Depends(get_db)) -> MeterAccountService:
+    return MeterAccountService(db)
 
 
 def get_payment_service(db: Session = Depends(get_db)) -> PaymentService:

@@ -7,6 +7,7 @@ import { CONNECTED_AFTER_SECONDS, isMeterConnected } from "../lib/day3";
 import { fmtAmount, fmtDateTimeAden } from "../lib/day4";
 import { currentI18nLanguage, i18nText } from "../i18n";
 import { POLL_MS, useResourceList } from "../lib/useResourceList";
+import { LATEST_READINGS_POLL_MS, latestReadings, readingSourceKind, sourceLabel } from "../lib/incoming";
 
 interface Summary {
   meters: number;
@@ -168,23 +169,35 @@ function NetworkHealth({ meters, now }: { meters: Meter[]; now: number }) {
 }
 
 function LatestReadings({ readings, serial }: { readings: Reading[]; serial: Record<string, string> }) {
-  const latest = [...readings].sort((a, b) => Date.parse(b.recorded_at ?? "0") - Date.parse(a.recorded_at ?? "0")).slice(0, 6);
+  // G2: «آخر القراءات الواردة» — الاستقصاء كل 10 ثوانٍ مصدره useResourceList في الأعلى،
+  // والوسم هنا يعلن المصدر بصدق: mqtt الآن من محاكٍ (SIM-*) وليس من عدادات ميدانية.
+  const latest = latestReadings(readings);
+  const mqttCount = readings.filter((reading) => readingSourceKind(reading.reading_source) === "mqtt").length;
+  const manualCount = readings.filter((reading) => readingSourceKind(reading.reading_source) === "manual").length;
   return (
-    <section className="panel">
+    <section className="panel" aria-live="polite">
       <div className="panel-header">
-        <div><div className="panel-title">{i18nText("أحدث القراءات")}</div><div className="panel-subtitle">{i18nText("آخر بيانات وصلت إلى سجل القراءات")}</div></div>
+        <div><div className="panel-title">{i18nText("آخر القراءات الواردة")}</div><div className="panel-subtitle">{i18nText("تتحدث تلقائيًا كل 10 ثوانٍ — MQTT الحالية من محاكٍ (SIM-*) وليست عدادات ميدانية.")}</div></div>
         <Link className="panel-link" to="/readings">{i18nText("فتح سجل القراءات")} <Icon name="arrow" size={13} /></Link>
+      </div>
+      <div className="incoming-summary">
+        <span className="source-pill">{i18nText("MQTT (محاكٍ)")}: {mqttCount}</span>
+        <span className="source-pill manual">{i18nText("إدخال يدوي")}: {manualCount}</span>
+        <span className="incoming-updated">{i18nText("الاستقصاء كل")} {LATEST_READINGS_POLL_MS / 1000} {i18nText("ثانية — بلا WebSocket")}</span>
       </div>
       {latest.length ? <div style={{ overflowX: "auto" }}>
         <table className="readings-table">
           <thead><tr><th>{i18nText("العداد")}</th><th>{i18nText("القراءة الحالية")}</th><th>{i18nText("الاستهلاك")}</th><th>{i18nText("المصدر")}</th><th>{i18nText("التوقيت (عدن)")}</th></tr></thead>
-          <tbody>{latest.map((reading) => <tr key={reading.reading_id}>
-            <td><span className="reading-meter">{serial[reading.meter_id] ?? "—"}</span></td>
-            <td><span className="reading-number">{fmtAmount(reading.current_reading_kwh)}</span></td>
-            <td><span className="reading-number">{fmtAmount(reading.consumed_kwh)}</span> {reading.is_exceptional && <span className="exception-pill">{i18nText("استثنائية")}</span>}</td>
-            <td><span className={"source-pill" + (reading.reading_source === "manual" ? " manual" : "")}>{i18nText(reading.reading_source === "mqtt" ? "MQTT آلي" : "إدخال يدوي")}</span></td>
-            <td><span className="reading-number">{fmtDateTimeAden(reading.recorded_at)}</span></td>
-          </tr>)}</tbody>
+          <tbody>{latest.map((reading) => {
+            const kind = readingSourceKind(reading.reading_source);
+            return <tr key={reading.reading_id}>
+              <td><span className="reading-meter">{serial[reading.meter_id] ?? "—"}</span></td>
+              <td><span className="reading-number">{fmtAmount(reading.current_reading_kwh)}</span></td>
+              <td><span className="reading-number">{fmtAmount(reading.consumed_kwh)}</span> {reading.is_exceptional && <span className="exception-pill">{i18nText("استثنائية")}</span>}</td>
+              <td><span className={"source-pill" + (kind === "mqtt" ? "" : " manual")}>{i18nText(sourceLabel(reading.reading_source))}</span></td>
+              <td><span className="reading-number">{fmtDateTimeAden(reading.recorded_at)}</span></td>
+            </tr>;
+          })}</tbody>
         </table>
       </div> : <div className="empty-state"><strong>{i18nText("لا توجد قراءات بعد")}</strong><span>{i18nText("يمكنك إدخال قراءة يدوية أو تشغيل محاكي العدادات لبدء العرض.")}</span><Link className="panel-link" to="/readings">{i18nText("إدخال قراءة")} <Icon name="arrow" size={13} /></Link></div>}
     </section>
@@ -251,7 +264,7 @@ export default function Dashboard() {
   const [error, setError] = useState("");
   const [now, setNow] = useState(Date.now());
   const meters = useResourceList<Meter>("/api/v1/meters/?limit=200", POLL_MS);
-  const readings = useResourceList<Reading>("/api/v1/readings/?limit=200", POLL_MS);
+  const readings = useResourceList<Reading>("/api/v1/readings/?limit=200", LATEST_READINGS_POLL_MS); // G2: كل 10 ثوانٍ
   const alerts = useResourceList<AlertRow>("/api/v1/alerts/?limit=200", POLL_MS);
 
   async function loadSummary() {

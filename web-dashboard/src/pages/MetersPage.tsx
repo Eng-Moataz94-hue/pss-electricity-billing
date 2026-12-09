@@ -8,6 +8,7 @@ import { Notifier, type Notice } from "../components/Notifier";
 import { api, apiCached, hasPermission } from "../lib/api";
 import { CONNECTED_AFTER_SECONDS, fmtAden, isMeterConnected } from "../lib/day3";
 import { mapServerError } from "../lib/errors";
+import { MeterDetailDialog } from "../components/MeterDetailDialog";
 import { POLL_MS, useResourceList } from "../lib/useResourceList";
 
 interface Meter {
@@ -32,6 +33,7 @@ export default function MetersPage() {
   const [formError, setFormError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [notice, setNotice] = useState<Notice | null>(null);
+  const [detailId, setDetailId] = useState<string | null>(null); // G3
   const now = Date.now();
   const regularMeters = rows.filter((meter) => !meter.is_feeder_meter);
   const onlineMeters = regularMeters.filter((meter) => isMeterConnected(meter.last_seen_at, now)).length;
@@ -147,17 +149,20 @@ export default function MetersPage() {
                   <TableCell dir="ltr" style={{ textAlign: "right" }}>{fmtAden(m.last_seen_at)}</TableCell>
                   <TableCell>{m.rssi ?? "-"}</TableCell>
                   <TableCell><Chip size="small" label={i18nText(online ? "متصل" : "غير متصل")} color={online ? "success" : "default"} title={i18nText("الحد:") + " " + CONNECTED_AFTER_SECONDS + " " + i18nText("ثانية")} /></TableCell>
-                  {canManage && (
-                    <TableCell>
-                      <Button size="small" onClick={() => { setStationSel(m.station_id); setDialog({ mode: "edit", row: m }); }}>{i18nText("تعديل")}</Button>
-                      {!m.is_feeder_meter && (
-                        <Button size="small" color={m.subscription_id ? "warning" : "primary"}
-                          onClick={() => { setStationSel(m.station_id); setDialog({ mode: "link", row: m }); }}>
-                          {i18nText(m.subscription_id ? "فك الربط" : "ربط باشتراك")}
-                        </Button>
-                      )}
-                    </TableCell>
-                  )}
+                  <TableCell>
+                    <Button size="small" onClick={() => setDetailId(m.meter_id)}>{i18nText("تفاصيل")}</Button>
+                    {canManage && (
+                      <>
+                        <Button size="small" onClick={() => { setStationSel(m.station_id); setDialog({ mode: "edit", row: m }); }}>{i18nText("تعديل")}</Button>
+                        {!m.is_feeder_meter && (
+                          <Button size="small" color={m.subscription_id ? "warning" : "primary"}
+                            onClick={() => { setStationSel(m.station_id); setDialog({ mode: "link", row: m }); }}>
+                            {i18nText(m.subscription_id ? "فك الربط" : "ربط باشتراك")}
+                          </Button>
+                        )}
+                      </>
+                    )}
+                  </TableCell>
                 </TableRow>
               );
             })}
@@ -181,6 +186,7 @@ export default function MetersPage() {
         busy={busy} formError={formError} fieldErrors={fieldErrors}
         submitLabel={dialog?.mode === "link" ? "تأكيد" : "حفظ"}
         onSubmit={submit} onClose={() => setDialog(null)} />
+      <MeterDetailDialog meterId={detailId} onClose={() => setDetailId(null)} />
       <Notifier notice={notice} onClose={() => setNotice(null)} />
     </div>
   );

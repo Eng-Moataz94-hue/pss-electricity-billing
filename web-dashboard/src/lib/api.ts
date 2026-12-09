@@ -1,4 +1,6 @@
-const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? "http://localhost:8000";
+// VITE_API_URL عند ضبطه (نشر منفصل)؛ وإلا المسار النسبي "/api..." عبر وسيط Vite في التطوير
+// (المتصفح لا يستدعي localhost، والمعاينات تعمل من نفس الأصل).
+const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? "";
 const KEY = "pss_tokens";
 
 export interface Tokens { access_token: string; refresh_token: string }

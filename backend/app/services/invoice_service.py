@@ -14,7 +14,7 @@ from app.repositories.reading_repository import ReadingRepository
 from app.repositories.meter_repository import MeterRepository
 from app.repositories.subscription_repository import SubscriptionRepository
 from app.repositories.tariff_repository import TariffRepository
-from app.schemas.invoice import InvoiceIssue, InvoiceOut, InvoiceVoid
+from app.schemas.invoice import InvoiceBatchIssue, InvoiceBatchResult, InvoiceBatchSkip, InvoiceIssue, InvoiceOut, InvoiceVoid
 from app.services.billing_calculator import SlabInput, compute_invoice
 
 DEFAULT_DUE_DAYS = 15
@@ -44,16 +44,34 @@ class InvoiceService:
         self.readings = ReadingRepository(db)
         self.periods = BillingPeriodRepository(db)
 
+    @staticmethod
+    def _derived_status(invoice) -> str:
+        """المتأخر يُشتق عند القراءة فقط (M4): issued و due_date < اليوم → overdue.
+
+        لا DDL ولا مجدول ولا تحديث للقاعدة — الحفظ يبقى issued كما هو،
+        والاشتقاق يظهر في القوائم والتفاصيل واستجابات الإصدار/الإلغاء.
+        """
+        status = invoice.status
+        due = getattr(invoice, "due_date", None)
+        if status == "issued" and due is not None and due < date.today():
+            return "overdue"
+        return status
+
+    def _out(self, invoice) -> InvoiceOut:
+        out = InvoiceOut.model_validate(invoice)
+        out.status = self._derived_status(invoice)
+        return out
+
     def list(self, skip, limit, station_id, subscription_id, period_id, context: AuthContext):
         if station_id is not None:
             ensure_station_access(context, station_id)
         items, total = self.repo.list(skip, limit, station_id, subscription_id, period_id, scoped_station_ids(context))
-        return [InvoiceOut.model_validate(i) for i in items], total
+        return [self._out(i) for i in items], total
 
     def get(self, invoice_id: UUID, context: AuthContext) -> InvoiceOut:
         invoice = self.repo.get_or_404(invoice_id)
         ensure_station_access(context, invoice.station_id)
-        return InvoiceOut.model_validate(invoice)
+        return self._out(invoice)
 
     def issue(self, payload: InvoiceIssue, context: AuthContext) -> InvoiceOut:
         subscription = self.subscriptions.get(payload.subscription_id)
@@ -126,7 +144,72 @@ class InvoiceService:
             "status": "issued",
         })
         self._notify_subscriber(invoice, subscription)
-        return InvoiceOut.model_validate(invoice)
+        return self._out(invoice)
+
+    def issue_batch(self, payload: InvoiceBatchIssue, context: AuthContext) -> InvoiceBatchResult:
+        """إصدار جماعي لفترة (M3): فاتورة واحدة لكل اشتراك مربوط لديه قراءة فيها.
+
+        - يستعيد نفس منطق الإصدار لكل قراءة عبر self.issue (بما فيها كل الحواجز).
+        - idempotent: الاشتراك الذي صدرت فوترته لهذه القراءة يُتخطى بدل الفشل.
+        - station_id اختياري مع ensure_station_access؛ النتيجة: عدد + تخطي + أخطاء.
+        """
+        period = self.periods.get(payload.period_id)
+        if period is None:
+            raise NotFoundError()
+        station_id = payload.station_id or period.station_id
+        ensure_station_access(context, station_id)
+        if period.station_id != station_id:
+            raise NotFoundError()
+
+        issued_count = 0
+        skipped: list[InvoiceBatchSkip] = []
+        errors: list[InvoiceBatchSkip] = []
+
+        def _subscriber_of(subscription) -> UUID | None:
+            return getattr(subscription, "subscriber_id", None)
+
+        # عدادات المحطة المرتبطة باشتراك — مسطحة من صفحات المستودع (200/صفحة).
+        meters: list = []
+        skip = 0
+        while True:
+            page, _ = self.meters.list(skip, 200, None, station_id, None, None,
+                                       scoped_station_ids(context))
+            meters.extend(page)
+            if len(page) < 200:
+                break
+            skip += 200
+
+        seen_subscriptions: set[UUID] = set()
+        for meter in meters:
+            subscription_id = getattr(meter, "subscription_id", None)
+            if subscription_id is None or subscription_id in seen_subscriptions:
+                continue
+            seen_subscriptions.add(subscription_id)
+            subscription = self.subscriptions.get(subscription_id)
+            if subscription is None:
+                continue
+            subscriber_id = _subscriber_of(subscription)
+            reading = self.readings.latest_for_meter_period(meter.meter_id, period.period_id)
+            if reading is None:
+                skipped.append(InvoiceBatchSkip(subscriber_id=subscriber_id,
+                                                reason="no_reading_in_period"))
+                continue
+            if self.repo.find_by_reading(reading.reading_id) is not None:
+                skipped.append(InvoiceBatchSkip(subscriber_id=subscriber_id,
+                                                reason="already_invoiced"))
+                continue
+            try:
+                self.issue(InvoiceIssue(
+                    subscription_id=subscription.subscription_id,
+                    period_id=period.period_id,
+                    reading_id=reading.reading_id,
+                ), context)
+                issued_count += 1
+            except Exception as exc:  # فشل بند لا يوقف الدفعة
+                reason = getattr(exc, "message", None) or str(exc) or exc.__class__.__name__
+                errors.append(InvoiceBatchSkip(subscriber_id=subscriber_id, reason=reason))
+
+        return InvoiceBatchResult(issued_count=issued_count, skipped=skipped, errors=errors)
 
     def _notify_subscriber(self, invoice, subscription) -> None:
         """5-E2: إشعار للمشترك إن كان له user_id، وإلا سجل بعدم وجود مستلم. لا يُفشل الإصدار أبدًا."""
@@ -160,4 +243,4 @@ class InvoiceService:
         if invoice.status in ("paid", "partially_paid"):
             raise ConflictError()
         invoice = self.repo.update(invoice, {"status": "void", "void_reason": payload.void_reason})
-        return InvoiceOut.model_validate(invoice)
+        return self._out(invoice)

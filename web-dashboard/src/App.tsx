@@ -25,14 +25,19 @@ import StationsPage from "./pages/StationsPage";
 import SubscribersPage from "./pages/SubscribersPage";
 import SubscriptionsPage from "./pages/SubscriptionsPage";
 import TariffsPage from "./pages/TariffsPage";
+import UsersPage from "./pages/UsersPage";
+import RolesMatrixPage from "./pages/RolesMatrixPage";
 import { RESOURCES } from "./resources";
 import { i18nText, useI18n } from "./i18n";
+import { alertBadgeText } from "./lib/alerts";
+import { useOpenAlerts } from "./lib/useOpenAlerts";
 
 const SPECIAL: Record<string, () => JSX.Element> = {
   stations: StationsPage, areas: AreasPage, boxes: BoxesPage, tariffs: TariffsPage,
   subscribers: SubscribersPage, subscriptions: SubscriptionsPage, meters: MetersPage,
   periods: PeriodsPage, readings: ReadingsPage, invoices: InvoicesPage,
   payments: PaymentsPage, alerts: AlertsPage, reports: ReportsPage, "receipt-books": ReceiptBooksPage,
+  users: UsersPage, roles: RolesMatrixPage,
 };
 
 const SECTIONS = [
@@ -40,6 +45,7 @@ const SECTIONS = [
   { title: "المالية والتحصيل", slugs: ["invoices", "payments", "receipt-books", "reports"] },
   { title: "خدمة المشتركين", slugs: ["subscribers", "subscriptions", "complaints"] },
   { title: "إعدادات الشبكة", slugs: ["stations", "areas", "boxes", "tariffs", "periods", "tamper-ledger"] },
+  { title: "النظام", slugs: ["users", "roles"] },
 ];
 const ICONS: Record<string, string> = {
   home: "M3 10.8 12 3l9 7.8v9.7a.5.5 0 0 1-.5.5h-6v-6h-5v6h-6a.5.5 0 0 1-.5-.5z",
@@ -64,6 +70,8 @@ const ICONS: Record<string, string> = {
   menu: "M4 6h16M4 12h16M4 18h16",
   arrow: "M5 12h14m-6-6 6 6-6 6",
   pin: "M12 21s7-5.3 7-12a7 7 0 1 0-14 0c0 6.7 7 12 7 12zm0-9a3 3 0 1 0 0-6 3 3 0 0 0 0 6",
+  users: "M16 20v-1.5a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4V20m7-9a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm7-6a4 4 0 0 1 0 7m4 8v-1.5a4 4 0 0 0-3-3.9",
+  roles: "M12 3 4 6v6c0 5 3.4 8 8 10 4.6-2 8-5 8-10V6zM9 12l2 2 4-4",
 };
 
 function Glyph({ name, size = 18 }: { name: string; size?: number }) {
@@ -76,6 +84,9 @@ function AppSidebar({ mobile, open, onClose, currentPath }: { mobile: boolean; o
   const visible = RESOURCES.filter((r) => hasPermission(me, r.permission));
   const bySlug = Object.fromEntries(visible.map((r) => [r.slug, r]));
   const initials = (me?.full_name ?? "PSS").trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("");
+  // G1: شارة عدد التنبيهات المفتوحة على بند «الإنذارات» — تتحدث دوريًا كل POLL_MS.
+  const alerts = useOpenAlerts(hasPermission(me, "alerts.view"));
+  const alertsBadge = alertBadgeText(alerts.count, alerts.capped);
   return (
     <>
       {mobile && open && <button className="sidebar-backdrop" aria-label={i18nText("إغلاق القائمة")} onClick={onClose} />}
@@ -96,7 +107,13 @@ function AppSidebar({ mobile, open, onClose, currentPath }: { mobile: boolean; o
             {items.map((item) => (
               <Link key={item.slug} to={"/" + item.slug} onClick={onClose}
                 className={"sidebar-link" + (currentPath === "/" + item.slug ? " active" : "")}>
-                <span className="sidebar-link-icon"><Glyph name={item.slug} /></span><span>{i18nText(item.title)}</span>
+                <span className="sidebar-link-icon"><Glyph name={item.slug} /></span>
+                <span className="sidebar-link-label">{i18nText(item.title)}</span>
+                {item.slug === "alerts" && alertsBadge && (
+                  <span className="sidebar-badge" aria-label={i18nText("عدد التنبيهات المفتوحة")} title={i18nText("عدد التنبيهات المفتوحة")}>
+                    {alertsBadge}
+                  </span>
+                )}
               </Link>
             ))}
           </section>;

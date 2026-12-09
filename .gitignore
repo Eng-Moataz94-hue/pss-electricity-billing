@@ -30,6 +30,10 @@ htmlcov/
 npm-debug.log*
 .local-secrets/
 
+# DEMO cycle runtime (state + SQL generated per machine — never committed)
+scripts/demo_cycle_state.json
+scripts/demo_reset.sql
+
 # Day 7 (Gx1) additions
 .local-backups/
 mosquitto.passwd
@@ -40,3 +44,6 @@ mosquitto.conf
 *.tar.gz
 *.mp4
 *.jsonl
+
+# Local demo harness for screenshots (SQLite seed + overrides) — never part of the app
+.demo/

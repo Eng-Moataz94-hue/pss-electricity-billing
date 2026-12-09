@@ -19,6 +19,24 @@ class InvoiceVoid(BaseModel):
     void_reason: str = Field(min_length=1)
 
 
+class InvoiceBatchIssue(BaseModel):
+    """طلب إصدار جماعي لفترة فوترة واحدة (M3)."""
+
+    period_id: UUID
+    station_id: UUID | None = None
+
+
+class InvoiceBatchSkip(BaseModel):
+    subscriber_id: UUID | None = None
+    reason: str
+
+
+class InvoiceBatchResult(BaseModel):
+    issued_count: int
+    skipped: list[InvoiceBatchSkip]
+    errors: list[InvoiceBatchSkip]
+
+
 class InvoiceOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

@@ -29,6 +29,15 @@ class ReadingRepository:
             .first()
         )
 
+    def latest_for_meter_period(self, meter_id: uuid.UUID, period_id: uuid.UUID) -> MeterReading | None:
+        """آخر قراءة للعداد داخل فترة فوترة معينة (للاصدار الجماعي M3)."""
+        return (
+            self.db.query(MeterReading)
+            .filter(MeterReading.meter_id == meter_id, MeterReading.period_id == period_id)
+            .order_by(MeterReading.recorded_at.desc().nullslast())
+            .first()
+        )
+
     def list(
         self,
         skip: int,

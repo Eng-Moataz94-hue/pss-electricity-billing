@@ -12,6 +12,8 @@ import { calcBill, type SlabInput } from "../lib/tariffCalc";
 import { useResourceList } from "../lib/useResourceList";
 import { downloadCsv } from "../lib/csv";
 import { colors } from "../design/tokens";
+import { MeterAccountsTab } from "../components/MeterAccountsTab";
+import { ACCOUNT_TABS, type AccountTab } from "../lib/meterAccounts";
 
 interface Invoice extends InvoiceLike {
   invoice_id: string; invoice_number: string; barcode: string; subscription_id: string; period_id: string; reading_id: string;
@@ -23,6 +25,13 @@ interface Period { period_id: string; period_code: string }
 interface Reading { reading_id: string; meter_id: string; period_id: string; consumed_kwh: string; current_reading_kwh: string; previous_reading_kwh: string }
 interface Meter { meter_id: string; meter_serial: string; subscription_id: string | null }
 interface Balance { total_amount: string; paid_amount: string; remaining: string; status: string | null }
+interface BatchSkip { subscriber_id: string | null; reason: string }
+interface BatchResult { issued_count: number; skipped: BatchSkip[]; errors: BatchSkip[] }
+function batchReasonLabel(reason: string): string {
+  if (reason === "no_reading_in_period") return "لا توجد قراءة في هذه الفترة";
+  if (reason === "already_invoiced") return "فاتورة موجودة لهذه القراءة";
+  return reason;
+}
 interface Tariff { fixed_fee_1phase: string; fixed_fee_3phase: string; other_fixed_fees: string | null }
 
 export default function InvoicesPage() {
@@ -30,6 +39,7 @@ export default function InvoicesPage() {
   const canIssue = hasPermission(me, "invoices.issue");
   const canVoid = hasPermission(me, "invoices.void");
   const [status, setStatus] = useState(""); const [periodF, setPeriodF] = useState(""); const [subscriberF, setSubscriberF] = useState("");
+  const [tab, setTab] = useState<AccountTab>("invoices"); // G4: تبويب حسابات العدادات
   const invoices = useResourceList<Invoice>("/api/v1/invoices/?limit=200");
   const subs = useResourceList<Sub>("/api/v1/subscriptions/?limit=200");
   const subscribers = useResourceList<Subscriber>("/api/v1/subscribers/?limit=200");
@@ -85,6 +95,22 @@ export default function InvoicesPage() {
     } finally { setBusy(false); }
   }
 
+  // إصدار جماعي (M3)
+  const [batchOpen, setBatchOpen] = useState(false);
+  const [batchPeriod, setBatchPeriod] = useState("");
+  const [batchResult, setBatchResult] = useState<BatchResult | null>(null);
+  const [batchErr, setBatchErr] = useState("");
+  async function runBatch() {
+    setBusy(true); setBatchErr("");
+    try {
+      const res = await api<BatchResult>("/api/v1/invoices/issue-batch", { method: "POST", body: JSON.stringify({ period_id: batchPeriod }) });
+      setBatchResult(res); invoices.reload();
+      setNotice({ message: i18nText("أُصدرت الفواتير الجماعية"), severity: "success" });
+    } catch (e) {
+      setBatchErr(i18nText(mapServerError(e, { conflictMessage: "فشل الإصدار الجماعي: تحقّق من الفترة ثم حاول مرة أخرى" }).formMessage));
+    } finally { setBusy(false); }
+  }
+
   // تفاصيل وإلغاء
   const [detail, setDetail] = useState<Invoice | null>(null);
   const [balance, setBalance] = useState<Balance | null>(null);
@@ -112,8 +138,20 @@ export default function InvoicesPage() {
         <div className="page-actions">
           <Button variant="outlined" onClick={() => downloadCsv("invoices.csv", ["رقم الفاتورة","المشترك","الفترة","kWh","الإجمالي","الاستحقاق","الحالة"], filtered.map((r) => [r.invoice_number, subscriberName[subMap[r.subscription_id]?.subscriber_id], periodCode[r.period_id], r.consumed_kwh, r.total_amount, r.due_date, r.status]))}>{i18nText("تصدير CSV")}</Button>
           {canIssue && <Button variant="contained" onClick={() => { setSubId(""); setPerId(""); setReadId(""); setIssueErr(""); setIssueOpen(true); }}>{i18nText("إصدار فاتورة")}</Button>}
+          {canIssue && <Button variant="outlined" onClick={() => { setBatchPeriod(""); setBatchResult(null); setBatchErr(""); setBatchOpen(true); }}>{i18nText("إصدار جماعي")}</Button>}
         </div>
       </div>
+      <div className="account-tabs" role="tablist">
+        {ACCOUNT_TABS.map((item) => (
+          <button key={item.value} role="tab" aria-selected={tab === item.value}
+            className={"account-tab" + (tab === item.value ? " active" : "")}
+            onClick={() => setTab(item.value)}>{i18nText(item.label)}</button>
+        ))}
+      </div>
+      {tab === "meter-accounts" ? (
+        <MeterAccountsTab canIssue={canIssue} onIssued={(message) => { setNotice({ message, severity: "success" }); invoices.reload(); }} />
+      ) : (
+      <>
       <div className="module-metrics">
         <article className="module-metric"><span className="module-metric-label">{i18nText("قيمة الفواتير المعروضة")}</span><strong>{fmtRiyal(invoiceValue)}</strong><span className="module-metric-note">{i18nText("إجمالي السجلات بعد الفلترة")}</span></article>
         <article className="module-metric"><span className="module-metric-label">{i18nText("إجمالي الفواتير")}</span><strong>{filtered.length}</strong><span className="module-metric-note">{i18nText("فاتورة ضمن القائمة")}</span></article>
@@ -144,7 +182,7 @@ export default function InvoicesPage() {
                 <TableCell dir="ltr" style={{ textAlign: "right" }}>{fmtAmount(i.consumed_kwh)}</TableCell>
                 <TableCell dir="ltr" style={{ textAlign: "right" }}>{fmtRiyal(i.total_amount)}</TableCell>
                 <TableCell dir="ltr" style={{ textAlign: "right" }}>{fmtDateAden(i.due_date)}</TableCell>
-                <TableCell><Chip size="small" color={i.status === "paid" ? "success" : i.status === "void" ? "default" : i.status === "partially_paid" ? "warning" : "info"} label={i18nText(INVOICE_STATUS[i.status ?? ""] ?? i.status ?? "-")} /></TableCell>
+                <TableCell><Chip size="small" color={i.status === "paid" ? "success" : i.status === "void" ? "default" : i.status === "partially_paid" ? "warning" : i.status === "overdue" ? "error" : "info"} label={i18nText(INVOICE_STATUS[i.status ?? ""] ?? i.status ?? "-")} /></TableCell>
                 <TableCell><Button size="small" onClick={() => setDetail(i)}>{i18nText("تفاصيل")}</Button></TableCell>
               </TableRow>
             ))}
@@ -152,6 +190,9 @@ export default function InvoicesPage() {
           </TableBody>
         </Table>
       </TableContainer>
+
+      </>
+      )}
 
       <Dialog open={issueOpen} onClose={() => !busy && setIssueOpen(false)} fullWidth maxWidth="sm">
         <DialogTitle>{i18nText("إصدار فاتورة من قراءة")}</DialogTitle>
@@ -179,6 +220,40 @@ export default function InvoicesPage() {
         <DialogActions>
           <Button onClick={() => setIssueOpen(false)} disabled={busy}>{i18nText("إلغاء")}</Button>
           <Button variant="contained" disabled={busy || !readId} onClick={() => void issue()}>{i18nText("تأكيد الإصدار")}</Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog open={batchOpen} onClose={() => !busy && setBatchOpen(false)} fullWidth maxWidth="sm">
+        <DialogTitle>{i18nText("إصدار جماعي للفترة")}</DialogTitle>
+        <DialogContent>
+          {batchErr && <div role="alert" style={{ color: colors.danger, marginBottom: 8 }}>{batchErr}</div>}
+          {!batchResult && (
+            <>
+              <Typography variant="body2" sx={{ mb: 1 }}>
+                {i18nText("اختر الفترة الفوترة لإصدار فاتورة واحدة لكل اشتراك لديه قراءة فيها. القراءات المفوترة تُتخطى تلقائيًا.")}
+              </Typography>
+              <TextField select fullWidth margin="dense" label={i18nText("الفترة")} required value={batchPeriod} onChange={(e) => setBatchPeriod(e.target.value)}>
+                {periods.rows.map((p) => <MenuItem key={p.period_id} value={p.period_id}>{p.period_code}</MenuItem>)}
+              </TextField>
+            </>
+          )}
+          {batchResult && (
+            <Alert severity={batchResult.errors.length > 0 ? "warning" : "success"} sx={{ mt: 1 }}>
+              <div><b>{i18nText("صدرت فواتير:")}</b> {batchResult.issued_count}</div>
+              <div><b>{i18nText("مُتخطاة:")}</b> {batchResult.skipped.length}</div>
+              {batchResult.skipped.map((s, idx) => (
+                <Typography key={`s${idx}`} variant="body2">• {s.subscriber_id ? subscriberName[s.subscriber_id] ?? "-" : "-"}: {i18nText(batchReasonLabel(s.reason))}</Typography>
+              ))}
+              <div><b>{i18nText("أخطاء:")}</b> {batchResult.errors.length}</div>
+              {batchResult.errors.map((s, idx) => (
+                <Typography key={`e${idx}`} variant="body2">• {s.subscriber_id ? subscriberName[s.subscriber_id] ?? "-" : "-"}: {s.reason}</Typography>
+              ))}
+            </Alert>
+          )}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setBatchOpen(false)} disabled={busy}>{batchResult ? i18nText("إغلاق") : i18nText("إلغاء")}</Button>
+          {!batchResult && <Button variant="contained" disabled={busy || !batchPeriod} onClick={() => void runBatch()}>{i18nText("تنفيذ الإصدار")}</Button>}
         </DialogActions>
       </Dialog>
 

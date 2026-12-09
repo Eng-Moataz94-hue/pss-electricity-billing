@@ -1,6 +1,6 @@
 from decimal import Decimal
 
-from sqlalchemy import func, text
+from sqlalchemy import and_, case, func, text
 from sqlalchemy.orm import Session
 
 from app.models.invoice import Invoice
@@ -28,7 +28,8 @@ class ReportService:
         scoped = scoped_station_ids(context)
         q = lambda model, *cols: self._scope(self.db.query(*cols).select_from(model), model, station_id, scoped)
 
-        invoice_rows = q(Invoice, Invoice.status, func.count(), func.coalesce(func.sum(Invoice.total_amount), 0)).group_by(Invoice.status).all()
+        derived = derived_status_case()
+        invoice_rows = q(Invoice, derived, func.count(), func.coalesce(func.sum(Invoice.total_amount), 0)).group_by(derived).all()
         return {
             "meters": q(Meter, func.count()).scalar(),
             "subscribers": q(Subscriber, func.count()).scalar(),
@@ -36,16 +37,54 @@ class ReportService:
             "invoices_by_status": {
                 (status or "unknown"): {"count": count, "total": str(Decimal(total))}
                 for status, count, total in invoice_rows
-            },
+            },  # المتأخر مشتق عند القراءة: issued وتاريخ الاستحقاق ماضٍ تُعرض overdue (M4)
             "open_alerts": q(Alert, func.count()).filter((Alert.is_resolved.is_(None)) | (Alert.is_resolved.is_(False))).scalar(),
             "open_complaints": q(Complaint, func.count()).filter(Complaint.status.in_(["open", "in_progress"])).scalar(),
             "open_issues": q(TechnicalIssue, func.count()).filter(TechnicalIssue.status.in_(["open", "in_progress"])).scalar(),
         }
 
 
+def derived_status_case():
+    """تعبير SQL لحالة الفاتورة المشتقة في قواميس التقارير (M4).
+
+    المتأخر = فاتورة issued و due_date < CURRENT_DATE → تُعرض overdue.
+    يُشتق عند القراءة فقط: لا UPDATE ولا تغيير مخزّن في القاعدة.
+    """
+    return case(
+        (and_(Invoice.status == "issued", Invoice.due_date < func.current_date()), "overdue"),
+        else_=func.coalesce(Invoice.status, "unknown"),
+    )
+
+
 def decimal_str(value) -> str:
     """المبالغ Decimal نصًا دائمًا في استجابات التقارير."""
     return str(Decimal(str(value if value is not None else 0)))
+
+
+def collection_rate(due_total, collected_total) -> str | None:
+    """G5: نسبة التحصيل % بنص عشري (Decimal) — لا float. None حين لا مستحق (لا قسمة على صفر)."""
+    due = Decimal(str(due_total or 0))
+    collected = Decimal(str(collected_total or 0))
+    if due <= 0:
+        return None
+    rate = (collected / due * Decimal("100")).quantize(Decimal("0.01"))
+    return str(rate)
+
+
+def alert_summary(rows) -> dict:
+    """G5: ملخص التنبيهات حسب النوع والحالة من صفوف (النوع، محلول، العدد).
+
+    الحالة النصية المتوقعة في الواجهة: open / resolved.
+    """
+    by_type: dict[str, dict[str, int]] = {}
+    totals = {"open": 0, "resolved": 0}
+    for alert_type, resolved, count in rows:
+        kind = str(alert_type or "unknown")
+        key = "resolved" if resolved else "open"
+        bucket = by_type.setdefault(kind, {"open": 0, "resolved": 0})
+        bucket[key] += int(count)
+        totals[key] += int(count)
+    return {"by_type": by_type, "totals": totals}
 
 
 def revenue_summary(due_total, collected_total) -> dict:
@@ -89,19 +128,38 @@ class DetailedReports:
         due = run("SELECT COALESCE(SUM(i.total_amount), 0) FROM invoices i WHERE i.status <> 'void'" + sc_i + per_i, {**p_i, **per})[0][0]
         collected = run("SELECT COALESCE(SUM(pa.allocated_amount), 0) FROM payment_allocations pa JOIN invoices i ON i.invoice_id = pa.invoice_id "
                         "WHERE i.status <> 'void'" + sc_i + per_i, {**p_i, **per})[0][0]
+        # المتأخر (M4): اشتقاق عند القراءة — issued (أو overdue مخزّنة) وتاريخ الاستحقاق ماضٍ.
         overdue = run("SELECT i.invoice_number, i.total_amount - COALESCE((SELECT SUM(pa.allocated_amount) FROM payment_allocations pa "
                       "WHERE pa.invoice_id = i.invoice_id), 0) AS rem, i.due_date FROM invoices i "
-                      "WHERE i.status IN ('issued','partially_paid','overdue') AND i.due_date < CURRENT_DATE" + sc_i + per_i + " ORDER BY i.due_date", {**p_i, **per})
+                      "WHERE i.status IN ('issued','overdue') AND i.due_date < CURRENT_DATE" + sc_i + per_i + " ORDER BY i.due_date", {**p_i, **per})
+        # G5: الاستهلاك حسب صندوق التوزيع (العداد غير المربوط بصندوق يُعرض «بلا صندوق»).
+        sc_r5, p_r5 = self._scope_sql(station_id, scoped, "r")
+        by_box = run("SELECT COALESCE(db.box_code, '—'), COALESCE(db.neighborhood, ''), COALESCE(SUM(r.consumed_kwh), 0) "
+                     "FROM meter_readings r JOIN meters m ON m.meter_id = r.meter_id "
+                     "LEFT JOIN distribution_boxes db ON db.box_id = m.box_id WHERE TRUE" + sc_r5 + per_r +
+                     " GROUP BY db.box_code, db.neighborhood ORDER BY 3 DESC", {**p_r5, **per})
+        # G5: ملخص التنبيهات حسب النوع والحالة (قراءة فقط، بلا تغيير أي إنذار).
+        sc_a, p_a = self._scope_sql(station_id, scoped, "a")
+        alert_rows = run("SELECT COALESCE(a.alert_type,'unknown'), COALESCE(a.is_resolved, FALSE), COUNT(*) "
+                         "FROM alerts a WHERE TRUE" + sc_a + " GROUP BY 1, 2", p_a)
         complaints = run("SELECT COALESCE(c.status,'unknown'), COUNT(*) FROM complaints c WHERE TRUE" + sc_c + " GROUP BY 1", p_c)
         issues = run("SELECT COALESCE(t.status,'unknown'), COUNT(*) FROM technical_issues t WHERE TRUE" + sc_t + " GROUP BY 1", p_t)
         top = run("SELECT sb.subscriber_code, sb.full_name, COALESCE(SUM(r.consumed_kwh), 0) AS kwh FROM meter_readings r "
                   "JOIN meters m ON m.meter_id = r.meter_id JOIN subscriptions s ON s.subscription_id = m.subscription_id "
                   "JOIN subscribers sb ON sb.subscriber_id = s.subscriber_id WHERE TRUE" + sc_r + per_r +
                   " GROUP BY sb.subscriber_code, sb.full_name ORDER BY kwh DESC LIMIT 5", {**p_r, **per})
+        revenue = revenue_summary(due, collected)
         return {
             "consumption_by_day": [{"day": str(d), "kwh": decimal_str(k)} for d, k in daily],
+            # G5: نسبة التحصيل % = المحصّل ÷ المستحق (نص عشري، لا float؛ None إن كان المستحق صفرًا).
+            "collection_rate": collection_rate(revenue["due"], revenue["collected"]),
+            "consumption_by_box": [
+                {"box_code": code, "neighborhood": hood or None, "kwh": decimal_str(kwh)}
+                for code, hood, kwh in by_box
+            ],
+            "alerts_summary": alert_summary(alert_rows),
             "consumption_by_period": [{"period": c, "kwh": decimal_str(k)} for c, k in by_period],
-            "revenue": revenue_summary(due, collected),
+            "revenue": revenue,
             "overdue_invoices": [{"invoice_number": n, "remaining": decimal_str(rem), "due_date": str(dd)} for n, rem, dd in overdue],
             "complaints_by_status": {k: n for k, n in complaints},
             "issues_by_status": {k: n for k, n in issues},
